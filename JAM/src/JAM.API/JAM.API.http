@@ -1,0 +1,6 @@
+@JAM.API_HostAddress = http://localhost:5241
+
+GET {{JAM.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
