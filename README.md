@@ -1,1 +1,1 @@
-# jam-web-api
+# JAM Web API
