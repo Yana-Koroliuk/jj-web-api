@@ -1,0 +1,13 @@
+﻿using JAM.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace JAM.Infrastructure.Configurations;
+
+public class JournalConfiguration : IEntityTypeConfiguration<Journal>
+{
+    public void Configure(EntityTypeBuilder<Journal> builder)
+    {
+        builder.Property(j => j.Name).HasMaxLength(100);
+    }
+}
