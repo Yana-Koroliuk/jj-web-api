@@ -1,0 +1,11 @@
+﻿using JAM.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace JAM.Application.Interfaces;
+
+public interface IApplicationDbContext
+{
+    DbSet<Journal> Journals { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken);
+}
