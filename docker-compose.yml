@@ -1,0 +1,25 @@
+services:
+  jam.api:
+    image: ${DOCKER_REGISTRY-}jamapi
+    container_name: jam.api
+    build:
+      context: .
+      dockerfile: src/JAM.API/Dockerfile
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak
+    environment:
+      KC_HEALTH_ENABLED: true
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    ports:
+      - 18080:8080
+    command:
+      - start-dev
+
+volumes:
+  keycloak_data:
+  
