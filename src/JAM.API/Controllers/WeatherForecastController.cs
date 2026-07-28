@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -5,6 +6,7 @@ namespace JAM.API.Controllers;
 public class WeatherForecastController : ApiController
 {
     [HttpGet]
+    [AllowAnonymous]
     public IEnumerable<WeatherForecast> Get()
     {
         var summaries = new[] { "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching" };
