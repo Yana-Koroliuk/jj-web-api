@@ -5,6 +5,17 @@ services:
     build:
       context: .
       dockerfile: src/JAM.API/Dockerfile
+    depends_on:
+      - jam.sql
+
+  jam.sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: jam.sql
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Password1*
+    ports:
+      - 1433:1433
 
   keycloak:
     image: quay.io/keycloak/keycloak:latest

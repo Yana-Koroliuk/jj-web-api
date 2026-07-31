@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FluentValidation;
+using JAM.Application.Behaviors;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace JAM.Application;
@@ -9,10 +11,16 @@ public static class DependencyInjection
     {
         var executingAssembly = Assembly.GetExecutingAssembly();
 
+        services.AddAutoMapper(executingAssembly);
+
         services.AddMediatR(configuration =>
         {
             configuration.RegisterServicesFromAssembly(executingAssembly);
+
+            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+
+        services.AddValidatorsFromAssembly(executingAssembly);
 
         return services;
     }
