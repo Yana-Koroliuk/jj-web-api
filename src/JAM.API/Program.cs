@@ -9,6 +9,8 @@ var configuration = builder.Configuration;
 
 services.AddCorsPolicy(configuration);
 
+services.AddHttpContextAccessor();
+
 services.AddInfrastructure(configuration);
 services.AddApplication();
 
@@ -28,6 +30,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.ApplyMigrations();
 }
 
 app.UseHttpsRedirection();
@@ -43,3 +46,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

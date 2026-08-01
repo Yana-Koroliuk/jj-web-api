@@ -1,4 +1,6 @@
-﻿using JAM.Infrastructure.Data;
+﻿using JAM.Application.Interfaces;
+using JAM.Infrastructure.Data;
+using JAM.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +14,10 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+
+        services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+
+        services.AddScoped<IUserContext, UserContext>();
 
         return services;
     }

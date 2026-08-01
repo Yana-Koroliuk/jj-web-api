@@ -25,6 +25,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JAM.API", "src\JAM.API\JAM.
 EndProject
 Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-compose.dcproj", "{34E6251A-4889-4FC3-BF04-90281A86AD67}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{460F6101-0FB3-463B-83B0-BB96C52DAA6C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JAM.IntegrationTests", "tests\JAM.IntegrationTests\JAM.IntegrationTests.csproj", "{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -51,6 +55,10 @@ Global
 		{34E6251A-4889-4FC3-BF04-90281A86AD67}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{34E6251A-4889-4FC3-BF04-90281A86AD67}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{34E6251A-4889-4FC3-BF04-90281A86AD67}.Release|Any CPU.Build.0 = Release|Any CPU
+		{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -60,6 +68,7 @@ Global
 		{B8170E70-B351-4B0F-8F49-3227B21F99F3} = {5EF5CF49-AE44-497D-B776-36C3484952C6}
 		{3280537E-05C2-467F-BB3B-328A75977F4A} = {5EF5CF49-AE44-497D-B776-36C3484952C6}
 		{63FE2922-FB7C-4994-91A5-FBC874F612F7} = {5EF5CF49-AE44-497D-B776-36C3484952C6}
+		{648C6A9E-A816-42A4-8482-C5ABFD88FFD7} = {460F6101-0FB3-463B-83B0-BB96C52DAA6C}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {B3A75304-48E8-4961-9418-2D8D332DF4AE}

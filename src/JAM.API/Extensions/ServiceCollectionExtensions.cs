@@ -38,12 +38,7 @@ internal static class ServiceCollectionExtensions
                 {
                     Implicit = new OpenApiOAuthFlow
                     {
-                        AuthorizationUrl = new Uri(configuration.GetValue<string>("Keycloak:AuthorizationUrl") ?? string.Empty),
-                        Scopes = new Dictionary<string, string>
-                        {
-                            { "openid", string.Empty },
-                            { "profile", string.Empty }
-                        }
+                        AuthorizationUrl = new Uri($"{configuration.GetValue<string>("Authentication:Issuer")}/protocol/openid-connect/auth")
                     }
                 }
             });
@@ -81,14 +76,16 @@ internal static class ServiceCollectionExtensions
         })
         .AddJwtBearer(options =>
         {
-            options.RequireHttpsMetadata = authenticationSettings.GetValue<bool>("RequireHttpsMetadata");
             options.MetadataAddress = authenticationSettings.GetValue<string>("MetadataAddress") ?? string.Empty;
-            options.Audience = authenticationSettings.GetValue<string>("Audience");
+            options.RequireHttpsMetadata = authenticationSettings.GetValue<bool>("RequireHttpsMetadata");
+
             options.TokenValidationParameters = new TokenValidationParameters
             {
-                ValidateIssuer = true,
+                ValidAudience = authenticationSettings.GetValue<string>("Audience"),
                 ValidIssuer = authenticationSettings.GetValue<string>("Issuer"),
-                ValidateLifetime = true
+                ValidateAudience = authenticationSettings.GetValue<bool>("ValidateAudience"),
+                ValidateIssuer = authenticationSettings.GetValue<bool>("ValidateIssuer"),
+                ValidateLifetime = authenticationSettings.GetValue<bool>("ValidateLifetime"),
             };
         });
 
