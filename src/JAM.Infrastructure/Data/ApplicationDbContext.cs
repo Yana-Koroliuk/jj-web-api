@@ -1,11 +1,15 @@
 ﻿using JAM.Application.Interfaces;
 using JAM.Domain.Entities;
+using JAM.Domain.Entities.Abstractions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Reflection;
+using System.Security.Claims;
 
 namespace JAM.Infrastructure.Data;
 
-public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ILogger<ApplicationDbContext> logger, IHttpContextAccessor httpContextAccessor)
     : DbContext(options), IApplicationDbContext
 {
     public DbSet<Journal> Journals => Set<Journal>();
@@ -15,5 +19,42 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         base.OnModelCreating(builder);
 
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+    }
+
+    public override int SaveChanges()
+    {
+        HandleAuditableEntity();
+
+        return base.SaveChanges();
+    }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        HandleAuditableEntity();
+
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void HandleAuditableEntity()
+    {
+        var userId = httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "system";
+
+        foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
+        {
+            if (entry.State is EntityState.Added)
+            {
+                entry.Entity.CreatedOn = DateTime.UtcNow;
+                entry.Entity.CreatedBy = userId;
+
+                logger.LogInformation("Auditable entity added by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.CreatedOn, entry.Entity);
+            }
+            else if (entry.State is EntityState.Modified)
+            {
+                entry.Entity.ModifiedOn = DateTime.UtcNow;
+                entry.Entity.ModifiedBy = userId;
+
+                logger.LogInformation("Auditable entity modified by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.ModifiedOn, entry.Entity);
+            }
+        }
     }
 }

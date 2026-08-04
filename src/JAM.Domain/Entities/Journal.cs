@@ -1,6 +1,8 @@
-﻿namespace JAM.Domain.Entities;
+﻿using JAM.Domain.Entities.Abstractions;
 
-public class Journal
+namespace JAM.Domain.Entities;
+
+public class Journal : AuditableEntity
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
