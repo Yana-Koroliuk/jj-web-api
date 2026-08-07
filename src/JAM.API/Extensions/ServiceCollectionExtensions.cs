@@ -1,7 +1,12 @@
-﻿using JAM.API.Handlers;
+﻿using Azure.Monitor.OpenTelemetry.AspNetCore;
+using JAM.API.Handlers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace JAM.API.Extensions;
 
@@ -61,6 +66,43 @@ internal static class ServiceCollectionExtensions
                 }
             });
         });
+
+        return services;
+    }
+
+    internal static IServiceCollection AddOpenTelemetryConfiguration(this IServiceCollection services, IConfiguration configuration)
+    {
+        var otel = services.AddOpenTelemetry();
+
+        otel.ConfigureResource(resource => resource.AddService("JAM.API"));
+
+        otel.WithTracing(tracing =>
+            {
+                tracing.AddHttpClientInstrumentation()
+                    .AddAspNetCoreInstrumentation();
+            })
+            .WithMetrics(metrics =>
+            {
+                metrics.AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation();
+            });
+
+        services.AddOpenTelemetryExporters(configuration);
+
+        return services;
+    }
+
+    private static IServiceCollection AddOpenTelemetryExporters(this IServiceCollection services, IConfiguration configuration)
+    {
+        if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+        {
+            services.AddOpenTelemetry().UseOtlpExporter();
+        }
+
+        if (!string.IsNullOrEmpty(configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+        {
+            services.AddOpenTelemetry().UseAzureMonitor();
+        }
 
         return services;
     }

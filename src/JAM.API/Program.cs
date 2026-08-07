@@ -1,6 +1,7 @@
 using JAM.API.Extensions;
 using JAM.Application;
 using JAM.Infrastructure;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,13 @@ services.AddJwtAuthentication(configuration);
 
 services.AddGlobalExceptionHandler();
 
+services.AddOpenTelemetryConfiguration(configuration);
+
+builder.Host.UseSerilog((context, loggerConfiguration) =>
+{
+    loggerConfiguration.ReadFrom.Configuration(configuration);
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -32,6 +40,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
     app.ApplyMigrations();
 }
+
+app.UseSerilogRequestLogging();
 
 app.UseHttpsRedirection();
 

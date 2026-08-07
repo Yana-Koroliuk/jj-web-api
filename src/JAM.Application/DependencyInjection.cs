@@ -17,6 +17,7 @@ public static class DependencyInjection
         {
             configuration.RegisterServicesFromAssembly(executingAssembly);
 
+            configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
