@@ -23,7 +23,7 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        _logger.LogError(exception, "Handling exception of type {ExceptionType}", exception.GetType().Name);
+        _logger.LogError(exception, "Handling exception of type {ExceptionType}.", exception.GetType().Name);
 
         if (_exceptionHandlers.TryGetValue(exception.GetType(), out var handler))
         {
@@ -83,7 +83,7 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     private async Task HandleGenericExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
     {
-        _logger.LogError(ex, "Unhandled exception occurred.");
+        _logger.LogError(ex, "An unexpected error occurred.");
 
         var problemDetails = new ProblemDetails
         {

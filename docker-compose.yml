@@ -5,6 +5,9 @@ services:
     build:
       context: .
       dockerfile: src/JAM.API/Dockerfile
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://seq:5341/ingest/otlp/v1/traces
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
     depends_on:
       - jam.sql
 
@@ -21,9 +24,9 @@ services:
     image: quay.io/keycloak/keycloak:latest
     container_name: keycloak
     environment:
-      KC_HEALTH_ENABLED: true
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      - KC_HEALTH_ENABLED=true
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
     volumes:
       - keycloak_data:/opt/keycloak/data
     ports:
@@ -31,6 +34,18 @@ services:
     command:
       - start-dev
 
+  seq:
+    image: datalust/seq:latest
+    container_name: seq
+    environment:
+      - ACCEPT_EULA=Y
+    volumes:
+      - seq_data:/data
+    ports:
+      - 5341:5341
+      - 5342:80
+
 volumes:
   keycloak_data:
+  seq_data:
   
