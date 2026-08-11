@@ -6,6 +6,7 @@ namespace JAM.Application.Interfaces;
 public interface IApplicationDbContext
 {
     DbSet<Journal> Journals { get; }
+    DbSet<Tag> Tags { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }
