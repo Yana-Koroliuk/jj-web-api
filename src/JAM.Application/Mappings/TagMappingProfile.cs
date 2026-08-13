@@ -8,7 +8,7 @@ namespace JAM.Application.Mappings;
 
 public class TagMappingProfile : Profile
 {
-  public TagMappingProfile()
+    public TagMappingProfile()
     {
         CreateMap<CreateTagCommand, Tag>();
 
@@ -16,5 +16,4 @@ public class TagMappingProfile : Profile
 
         CreateMap<Tag, TagDto>();
     }
-
 }

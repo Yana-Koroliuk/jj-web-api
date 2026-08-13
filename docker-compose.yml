@@ -1,22 +1,25 @@
 services:
-  jam.api:
+  jam-api:
     image: ${DOCKER_REGISTRY-}jamapi
-    container_name: jam.api
+    container_name: jam-api
     build:
       context: .
       dockerfile: src/JAM.API/Dockerfile
     environment:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://seq:5341/ingest/otlp/v1/traces
       - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+      - OTEL_SERVICE_NAME=jam-api
     depends_on:
-      - jam.sql
+      - jam-sql
 
-  jam.sql:
+  jam-sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: jam.sql
+    container_name: jam-sql
     environment:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=Password1*
+    volumes:
+      - jam-sql-data:/var/opt/mssql
     ports:
       - 1433:1433
 
@@ -46,6 +49,7 @@ services:
       - 5342:80
 
 volumes:
+  jam-sql-data:
   keycloak_data:
   seq_data:
   

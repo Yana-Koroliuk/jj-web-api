@@ -25,12 +25,11 @@ services.AddJwtAuthentication(configuration);
 
 services.AddGlobalExceptionHandler();
 
+services.AddDefaultHealthChecks(configuration);
+
 services.AddOpenTelemetryConfiguration(configuration);
 
-builder.Host.UseSerilog((context, loggerConfiguration) =>
-{
-    loggerConfiguration.ReadFrom.Configuration(configuration);
-});
+builder.Host.UseSerilog((_, c) => c.ReadFrom.Configuration(configuration));
 
 var app = builder.Build();
 
@@ -44,6 +43,8 @@ if (app.Environment.IsDevelopment())
 app.UseSerilogRequestLogging();
 
 app.UseHttpsRedirection();
+
+app.MapDefaultEndpoints();
 
 app.UseExceptionHandler();
 
