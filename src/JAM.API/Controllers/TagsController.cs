@@ -16,18 +16,18 @@ public class TagsController : ApiController
         return Ok(result);
     }
 
-    [HttpPut]
-    public async Task<IActionResult> Update([FromBody] UpdateTagCommand command, CancellationToken cancellationToken)
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(command, cancellationToken);
+        var result = await Mediator.Send(new GetAllTagsQuery(), cancellationToken);
 
         return Ok(result);
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetAllByUser(CancellationToken cancellationToken)
+    [HttpPut]
+    public async Task<IActionResult> Update([FromBody] UpdateTagCommand command, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new GettAllTagsByUserQuery(), cancellationToken);
+        var result = await Mediator.Send(command, cancellationToken);
 
         return Ok(result);
     }
@@ -39,5 +39,4 @@ public class TagsController : ApiController
 
         return NoContent();
     }
-
 }

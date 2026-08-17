@@ -1,11 +1,12 @@
 ﻿using Azure.Monitor.OpenTelemetry.AspNetCore;
 using JAM.API.Handlers;
+using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace JAM.API.Extensions;
@@ -74,8 +75,6 @@ internal static class ServiceCollectionExtensions
     {
         var otel = services.AddOpenTelemetry();
 
-        otel.ConfigureResource(resource => resource.AddService("JAM.API"));
-
         otel.WithTracing(tracing =>
             {
                 tracing.AddHttpClientInstrumentation()
@@ -103,6 +102,16 @@ internal static class ServiceCollectionExtensions
         {
             services.AddOpenTelemetry().UseAzureMonitor();
         }
+
+        return services;
+    }
+
+    internal static IServiceCollection AddDefaultHealthChecks(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHealthChecks()
+            .AddCheck(name: "self", tags: ["live"], check: () => HealthCheckResult.Healthy())
+            .AddSqlServer(name: "sql-server", tags: ["db"], connectionString: configuration.GetConnectionString("DefaultConnection")!)
+            .AddDbContextCheck<ApplicationDbContext>(name: "db-context", tags: ["db"]);
 
         return services;
     }

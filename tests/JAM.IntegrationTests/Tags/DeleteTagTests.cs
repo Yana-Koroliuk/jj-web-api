@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
 
-
 namespace JAM.IntegrationTests.Tags;
 
 public class DeleteTagTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
