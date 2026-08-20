@@ -5,6 +5,7 @@ namespace JAM.Application.Interfaces;
 
 public interface IApplicationDbContext
 {
+    DbSet<AiPersona> AiPersonas { get; }
     DbSet<Journal> Journals { get; }
     DbSet<Tag> Tags { get; }
 
