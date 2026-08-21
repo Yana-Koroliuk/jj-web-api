@@ -6,6 +6,8 @@ public class UpdateJournalCommandValidator : AbstractValidator<UpdateJournalComm
 {
     public UpdateJournalCommandValidator()
     {
+        RuleFor(x => x.Id).GreaterThan(0);
+
         RuleFor(x => x.Name).NotEmpty().Length(1, 100);
     }
 }
