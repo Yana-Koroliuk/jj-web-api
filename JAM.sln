@@ -27,11 +27,11 @@ Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-co
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{460F6101-0FB3-463B-83B0-BB96C52DAA6C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JAM.IntegrationTests", "tests\JAM.IntegrationTests\JAM.IntegrationTests.csproj", "{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JAM.IntegrationTests", "tests\JAM.IntegrationTests\JAM.IntegrationTests.csproj", "{648C6A9E-A816-42A4-8482-C5ABFD88FFD7}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "aspire", "aspire", "{05D97061-9FF0-4A7F-AB65-B0EDE0A9C05D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JAM.AppHost", "aspire\JAM.AppHost\JAM.AppHost.csproj", "{7FF740D2-0A45-4851-803E-05B55C444F77}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JAM.AppHost", "aspire\JAM.AppHost\JAM.AppHost.csproj", "{7FF740D2-0A45-4851-803E-05B55C444F77}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "solution", "solution", "{955E7042-3BC0-4737-8F37-69B610E79C56}"
 	ProjectSection(SolutionItems) = preProject
