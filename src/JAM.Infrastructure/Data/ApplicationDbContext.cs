@@ -12,6 +12,7 @@ namespace JAM.Infrastructure.Data;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ILogger<ApplicationDbContext> logger, IHttpContextAccessor httpContextAccessor)
     : DbContext(options), IApplicationDbContext
 {
+    public DbSet<AiAnalysis> AiAnalyses => Set<AiAnalysis>();
     public DbSet<AiPersona> AiPersonas => Set<AiPersona>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();

@@ -15,7 +15,7 @@ public class CreateJournalItemCommandHandler(IApplicationDbContext context, IUse
     public async Task<int> Handle(CreateJournalItemCommand request, CancellationToken cancellationToken)
     {
         var journal = await context.Journals
-            .FindAsync([request.JournalId], cancellationToken) 
+            .FindAsync([request.JournalId], cancellationToken)
             ?? throw new NotFoundException($"Journal with ID {request.JournalId} not found.");
 
         List<Tag> tags = [];
@@ -30,7 +30,7 @@ public class CreateJournalItemCommandHandler(IApplicationDbContext context, IUse
                 throw new ValidationException("One or more tags are invalid.");
             }
         }
-      
+
         var journalItem = mapper.Map<JournalItem>(request);
         journalItem.Tags = tags;
         journalItem.UserId = userContext.UserId;

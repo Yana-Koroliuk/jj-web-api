@@ -55,7 +55,6 @@ public class GetAllJournalsTests(CustomWebApplicationFactory factory) : BaseInte
         var otherUserJournals = new List<Journal>
         {
             new() { Name = Faker.Lorem.Sentence(3), UserId = Guid.Empty },
-            new() { Name = Faker.Lorem.Sentence(4), UserId = Guid.Empty }
         };
 
         await DbContext.Journals.AddRangeAsync(userJournals);

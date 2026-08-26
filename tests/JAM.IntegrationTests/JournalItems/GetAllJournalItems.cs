@@ -37,7 +37,7 @@ public class GetAllJournalItems(CustomWebApplicationFactory factory) : BaseInteg
         await DbContext.JournalItems.AddRangeAsync(journalItems);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync("/api/journalitem");
+        var response = await Client.GetAsync("/api/journal-item");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

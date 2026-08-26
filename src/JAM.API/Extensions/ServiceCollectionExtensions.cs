@@ -1,7 +1,9 @@
 ﻿using Azure.Monitor.OpenTelemetry.AspNetCore;
 using JAM.API.Handlers;
+using JAM.API.Routing;
 using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -66,6 +68,16 @@ internal static class ServiceCollectionExtensions
                     []
                 }
             });
+        });
+
+        return services;
+    }
+
+    internal static IServiceCollection AddControllersWithKebabCaseRoutes(this IServiceCollection services)
+    {
+        services.AddControllers(options =>
+        {
+            options.Conventions.Add(new RouteTokenTransformerConvention(new SlugifyParameterTransformer()));
         });
 
         return services;

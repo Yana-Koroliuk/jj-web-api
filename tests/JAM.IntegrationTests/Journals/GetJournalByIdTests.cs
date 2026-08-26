@@ -10,7 +10,7 @@ using System.Net.Http.Json;
 
 namespace JAM.IntegrationTests.Journals;
 
-public class GetJournalTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
+public class GetJournalByIdTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
     public async Task GetById_Should_ReturnJournal_When_JournalExists()

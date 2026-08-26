@@ -3,8 +3,8 @@ using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Net.Http.Json;
 using System.Net;
+using System.Net.Http.Json;
 
 namespace JAM.IntegrationTests.JournalItems;
 public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
@@ -26,7 +26,7 @@ public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.DeleteAsync($"/api/journalitem/{journalItem.Id}");
+        var response = await Client.DeleteAsync($"/api/journal-item/{journalItem.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
@@ -37,7 +37,7 @@ public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     [Fact]
     public async Task Delete_Should_ReturnNotFound_When_ItDoesNotExist()
     {
-        var response = await Client.DeleteAsync("/api/journalitem/99999");
+        var response = await Client.DeleteAsync("/api/journal-item/99999");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 

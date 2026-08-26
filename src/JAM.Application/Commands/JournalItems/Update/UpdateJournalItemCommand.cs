@@ -31,10 +31,10 @@ public class UpdateJournalItemCommandHandler(IApplicationDbContext context, IUse
                 throw new ValidationException("One or more tags are invalid.");
             }
         }
-        
+
         mapper.Map(request, journalItem);
         journalItem.Tags = tags;
-     
+
         await context.SaveChangesAsync(cancellationToken);
 
         return journalItem.Id;
