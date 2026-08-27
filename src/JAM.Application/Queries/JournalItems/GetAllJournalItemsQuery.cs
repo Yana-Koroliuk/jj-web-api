@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.Queries.JournalItems;
 
-public record GetAllJournalItemsQuery(): IRequest<List<JournalItemDto>>;
+public record GetAllJournalItemsQuery() : IRequest<List<JournalItemDto>>;
 
 public class GetAllJournalItemsQueryHandler(IApplicationDbContext context, IUserContext userContext, IMapper mapper) : IRequestHandler<GetAllJournalItemsQuery, List<JournalItemDto>>
 {

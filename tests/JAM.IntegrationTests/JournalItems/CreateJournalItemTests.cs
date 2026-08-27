@@ -1,11 +1,11 @@
-﻿using JAM.Application.Commands.JournalItems.Create;
+﻿using FluentAssertions;
+using JAM.Application.Commands.JournalItems.Create;
+using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Net.Http.Json;
 using System.Net;
-using FluentAssertions;
-using JAM.Domain.Entities;
+using System.Net.Http.Json;
 
 namespace JAM.IntegrationTests.JournalItems;
 public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
@@ -30,7 +30,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: [tags[0].Id, tags[1].Id]
         );
 
-        var response = await Client.PostAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -52,7 +52,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: []
         );
 
-        var response = await Client.PostAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -74,7 +74,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.PostAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -92,7 +92,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.PostAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -111,7 +111,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.PostAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }

@@ -55,7 +55,6 @@ public class GetAllTagsTests(CustomWebApplicationFactory factory) : BaseIntegrat
         var otherUserTags = new List<Tag>
         {
             new() { Name = "OtherTag1", UserId = Guid.Empty },
-            new() { Name = "OtherTag2", UserId = Guid.Empty }
         };
 
         await DbContext.Tags.AddRangeAsync(userTags);

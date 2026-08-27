@@ -15,7 +15,7 @@ services.AddHttpContextAccessor();
 services.AddInfrastructure(configuration);
 services.AddApplication();
 
-services.AddControllers();
+services.AddControllersWithKebabCaseRoutes();
 services.AddEndpointsApiExplorer();
 
 services.AddSwaggerGenWithAuth(configuration);
@@ -58,4 +58,4 @@ app.MapControllers();
 
 app.Run();
 
-public partial class Program { }
+public abstract partial class Program;

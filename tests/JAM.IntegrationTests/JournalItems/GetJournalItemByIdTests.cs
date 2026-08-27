@@ -1,13 +1,13 @@
 ﻿using FluentAssertions;
+using JAM.Application.DTOs;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
-using System.Net.Http.Json;
 using System.Net;
-using JAM.Application.DTOs;
+using System.Net.Http.Json;
 
 namespace JAM.IntegrationTests.JournalItems;
-public class GetJournalItemTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
+public class GetJournalItemByIdTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
     public async Task GetById_Should_ReturnJournalItem_When_ItExists()
@@ -26,7 +26,7 @@ public class GetJournalItemTests(CustomWebApplicationFactory factory) : BaseInte
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync($"/api/journalitem/{journalItem.Id}");
+        var response = await Client.GetAsync($"/api/journal-item/{journalItem.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -39,7 +39,7 @@ public class GetJournalItemTests(CustomWebApplicationFactory factory) : BaseInte
     [Fact]
     public async Task GetById_Should_ReturnNotFound_When_ItDoesNotExist()
     {
-        var response = await Client.GetAsync("/api/journalitem/99999");
+        var response = await Client.GetAsync("/api/journal-item/99999");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 

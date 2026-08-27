@@ -1,11 +1,11 @@
-﻿using JAM.Application.Commands.JournalItems.Update;
+﻿using FluentAssertions;
+using JAM.Application.Commands.JournalItems.Update;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Net.Http.Json;
 using System.Net;
-using FluentAssertions;
+using System.Net.Http.Json;
 
 namespace JAM.IntegrationTests.JournalItems;
 public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
@@ -13,7 +13,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     [Fact]
     public async Task Update_Should_UpdateJournalItem_When_CommandIsValid()
     {
-        var journal = new Journal{ Name = Faker.Lorem.Sentence(3), UserId = Guid.Parse(TestConstants.TestUserId) };
+        var journal = new Journal { Name = Faker.Lorem.Sentence(3), UserId = Guid.Parse(TestConstants.TestUserId) };
         var tags = new List<Tag>
         {
             new() { Name = "tag1", UserId = Guid.Parse(TestConstants.TestUserId) },
@@ -41,7 +41,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: [tags[0].Id, tags[1].Id]
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -60,7 +60,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: []
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -93,7 +93,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: []
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -122,7 +122,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: [999, 1000, 1001]
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -151,7 +151,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
             TagIds: []
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journalitem", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
