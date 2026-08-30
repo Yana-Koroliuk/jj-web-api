@@ -11,8 +11,9 @@ public class JournalItemConfiguration : IEntityTypeConfiguration<JournalItem>
         builder.Property(ji => ji.Content).HasMaxLength(5000);
 
         builder.ToTable(t =>
-              t.HasCheckConstraint("CK_JournalItem_Mood", "[Mood] IS NULL OR ([Mood] >= 0 AND [Mood] <= 10)")
-          );
+        {
+            t.HasCheckConstraint("CK_JournalItem_Mood", "[Mood] IS NULL OR ([Mood] >= 0 AND [Mood] <= 10)");
+        });
 
         builder.HasOne(ji => ji.Journal)
             .WithMany(j => j.JournalItems)

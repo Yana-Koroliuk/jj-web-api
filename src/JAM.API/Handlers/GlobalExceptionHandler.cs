@@ -17,7 +17,8 @@ public class GlobalExceptionHandler : IExceptionHandler
         {
             { typeof(ValidationException), HandleFluentValidationExceptionAsync },
             { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessExceptionAsync },
-            { typeof(NotFoundException), HandleNotFoundExceptionAsync }
+            { typeof(NotFoundException), HandleNotFoundExceptionAsync },
+            { typeof(BadRequestException), HandleBadRequestExceptionAsync }
         };
     }
 
@@ -75,6 +76,18 @@ public class GlobalExceptionHandler : IExceptionHandler
         {
             Status = StatusCodes.Status404NotFound,
             Title = "Not Found",
+            Detail = ex.Message
+        };
+
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+    }
+
+    private async Task HandleBadRequestExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
+    {
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Bad Request",
             Detail = ex.Message
         };
 

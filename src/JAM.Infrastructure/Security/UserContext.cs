@@ -17,6 +17,17 @@ internal sealed class UserContext(IHttpContextAccessor httpContextAccessor) : IU
         }
     }
 
+    public string Email
+    {
+        get
+        {
+            var email = httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.Email)
+                ?? throw new UnauthorizedAccessException("User context is unavailable.");
+
+            return email;
+        }
+    }
+
     public bool IsAuthenticated
     {
         get

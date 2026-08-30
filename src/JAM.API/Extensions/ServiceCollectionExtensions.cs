@@ -10,6 +10,7 @@ using Microsoft.OpenApi.Models;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Stripe;
 
 namespace JAM.API.Extensions;
 
@@ -151,6 +152,33 @@ internal static class ServiceCollectionExtensions
                 ValidateLifetime = authenticationSettings.GetValue<bool>("ValidateLifetime"),
             };
         });
+
+        return services;
+    }
+
+    internal static IServiceCollection AddStripeConfiguration(this IServiceCollection services, IConfiguration configuration)
+    {
+        var stripeSecretKey = configuration["Stripe:SecretKey"];
+
+        StripeConfiguration.ApiKey = stripeSecretKey;
+
+        services.AddHttpClient("Stripe");
+
+        services.AddTransient<IStripeClient, StripeClient>(provider =>
+        {
+            var clientFactory = provider.GetRequiredService<IHttpClientFactory>();
+            var httpClient = new SystemNetHttpClient(
+                httpClient: clientFactory.CreateClient("Stripe"),
+                maxNetworkRetries: StripeConfiguration.MaxNetworkRetries,
+                enableTelemetry: StripeConfiguration.EnableTelemetry
+            );
+
+            return new StripeClient(apiKey: stripeSecretKey, httpClient: httpClient);
+        });
+
+        services.AddSingleton<CustomerService>();
+        services.AddSingleton<SubscriptionService>();
+        services.AddSingleton<PriceService>();
 
         return services;
     }
