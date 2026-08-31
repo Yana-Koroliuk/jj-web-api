@@ -16,6 +16,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AiPersona> AiPersonas => Set<AiPersona>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();
+    public DbSet<StripeMapping> StripeMappings => Set<StripeMapping>();
     public DbSet<Tag> Tags => Set<Tag>();
 
     protected override void OnModelCreating(ModelBuilder builder)

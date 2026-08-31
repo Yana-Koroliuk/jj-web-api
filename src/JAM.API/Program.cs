@@ -23,6 +23,8 @@ services.AddSwaggerGenWithAuth(configuration);
 services.AddAuthorization();
 services.AddJwtAuthentication(configuration);
 
+services.AddStripeConfiguration(configuration);
+
 services.AddGlobalExceptionHandler();
 
 services.AddDefaultHealthChecks(configuration);

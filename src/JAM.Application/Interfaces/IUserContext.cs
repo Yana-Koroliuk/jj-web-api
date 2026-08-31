@@ -2,7 +2,9 @@
 
 public interface IUserContext
 {
-    bool IsAuthenticated { get; }
-
     Guid UserId { get; }
+
+    string Email { get; }
+
+    bool IsAuthenticated { get; }
 }
