@@ -10,6 +10,7 @@ public interface IApplicationDbContext
     DbSet<Journal> Journals { get; }
     DbSet<JournalItem> JournalItems { get; }
     DbSet<StripeMapping> StripeMappings { get; }
+    DbSet<Feature> Features { get; }
     DbSet<Tag> Tags { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

@@ -113,6 +113,44 @@ namespace JAM.Infrastructure.Migrations
                     b.ToTable("AiPersonas");
                 });
 
+            modelBuilder.Entity("JAM.Domain.Entities.Feature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("StripeMappingId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StripeMappingId");
+
+                    b.ToTable("Features");
+                });
+
             modelBuilder.Entity("JAM.Domain.Entities.Journal", b =>
                 {
                     b.Property<int>("Id")
@@ -302,6 +340,13 @@ namespace JAM.Infrastructure.Migrations
                     b.Navigation("JournalItem");
                 });
 
+            modelBuilder.Entity("JAM.Domain.Entities.Feature", b =>
+                {
+                    b.HasOne("JAM.Domain.Entities.StripeMapping", null)
+                        .WithMany("Features")
+                        .HasForeignKey("StripeMappingId");
+                });
+
             modelBuilder.Entity("JAM.Domain.Entities.JournalItem", b =>
                 {
                     b.HasOne("JAM.Domain.Entities.Journal", "Journal")
@@ -341,6 +386,11 @@ namespace JAM.Infrastructure.Migrations
             modelBuilder.Entity("JAM.Domain.Entities.JournalItem", b =>
                 {
                     b.Navigation("AiAnalyses");
+                });
+
+            modelBuilder.Entity("JAM.Domain.Entities.StripeMapping", b =>
+                {
+                    b.Navigation("Features");
                 });
 #pragma warning restore 612, 618
         }

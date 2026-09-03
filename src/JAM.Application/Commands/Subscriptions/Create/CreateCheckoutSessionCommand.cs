@@ -1,4 +1,5 @@
 ﻿using JAM.Application.DTOs;
+using JAM.Application.Exceptions;
 using JAM.Application.Interfaces;
 using JAM.Domain.Entities;
 using MediatR;
@@ -12,13 +13,30 @@ namespace JAM.Application.Commands.Subscriptions.Create;
 public record CreateCheckoutSessionCommand(string PriceId) : IRequest<SessionDto>;
 
 public class CreateCheckoutSessionCommandHandler(IApplicationDbContext context, IUserContext userContext,
-    IConfiguration configuration, IStripeClient stripeClient, CustomerService customerService) : IRequestHandler<CreateCheckoutSessionCommand, SessionDto>
+    IConfiguration configuration, IStripeClient stripeClient, CustomerService customerService, SubscriptionService subscriptionService) : IRequestHandler<CreateCheckoutSessionCommand, SessionDto>
 {
+
+    private static readonly int MAX_SUBSCRIPTIONS_PER_USER = 10;
+
     public async Task<SessionDto> Handle(CreateCheckoutSessionCommand request, CancellationToken cancellationToken)
     {
         var userId = userContext.UserId;
         var email = userContext.Email;
 
+        var stripeMapping = await GetOrCreateStripeCustomer(userId, email, cancellationToken);
+
+        var hasActiveSubscription = await HasActiveSubscription(stripeMapping.CustomerId, request.PriceId, cancellationToken);
+        if (hasActiveSubscription)
+        {
+            throw new SubscriptionConflictException($"User with Id={userId} and CustomerId={stripeMapping.CustomerId} already have an active subscription for this product");
+        }
+
+        var session = await CreateCheckoutSession(stripeMapping.CustomerId, request.PriceId, cancellationToken);
+        return new SessionDto(session.Id, session.Url);
+    }
+
+    private async Task<StripeMapping> GetOrCreateStripeCustomer(Guid userId, string email, CancellationToken cancellationToken)
+    {
         var stripeMapping = await context.StripeMappings.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
 
         if (stripeMapping is null)
@@ -41,20 +59,39 @@ public class CreateCheckoutSessionCommandHandler(IApplicationDbContext context, 
             await context.SaveChangesAsync(cancellationToken);
         }
 
+        return stripeMapping;
+    }
+
+    private async Task<bool> HasActiveSubscription(string customerId, string priceId, CancellationToken cancellationToken)
+    {
+        var option = new SubscriptionListOptions
+        {
+            Customer = customerId,
+            Status = "all",
+            Limit = MAX_SUBSCRIPTIONS_PER_USER
+        };
+        var existingSubscriptions = await subscriptionService.ListAsync(option, null, cancellationToken);
+
+        return existingSubscriptions.Data.Any(sub =>
+            (sub.Status == "active" || sub.Status == "trialing") &&
+            sub.Items.Data.Any(item => item.Price.Id == priceId));
+    }
+
+    private async Task<Session> CreateCheckoutSession(string customerId, string priceId, CancellationToken cancellationToken)
+    {
         var returnUrl = configuration["Stripe:ReturnUrl"] ?? throw new InvalidOperationException("ReturnUrl configuration is missing.");
 
         var successUrl = $"{returnUrl}?status=success";
         var cancelUrl = $"{returnUrl}?status=cancel";
-
         var sessionCreateOptions = new SessionCreateOptions
         {
             Mode = "subscription",
-            Customer = stripeMapping.CustomerId,
+            Customer = customerId,
             LineItems =
             [
                 new SessionLineItemOptions
                 {
-                    Price = request.PriceId,
+                    Price = priceId,
                     Quantity = 1,
                 },
             ],
@@ -63,8 +100,6 @@ public class CreateCheckoutSessionCommandHandler(IApplicationDbContext context, 
         };
 
         var sessionService = new SessionService(stripeClient);
-        var session = await sessionService.CreateAsync(sessionCreateOptions, null, cancellationToken);
-
-        return new SessionDto(session.Id, session.Url);
+        return await sessionService.CreateAsync(sessionCreateOptions, null, cancellationToken);
     }
 }
