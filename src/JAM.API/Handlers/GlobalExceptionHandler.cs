@@ -18,7 +18,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             { typeof(ValidationException), HandleFluentValidationExceptionAsync },
             { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessExceptionAsync },
             { typeof(NotFoundException), HandleNotFoundExceptionAsync },
-            { typeof(BadRequestException), HandleBadRequestExceptionAsync }
+            { typeof(BadRequestException), HandleBadRequestExceptionAsync },
+            { typeof(SubscriptionConflictException), HandleSubscriptionConflictExceptionAsync }
         };
     }
 
@@ -36,6 +37,18 @@ public class GlobalExceptionHandler : IExceptionHandler
         await HandleGenericExceptionAsync(httpContext, exception, cancellationToken);
 
         return true;
+    }
+
+    private async Task HandleSubscriptionConflictExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
+    {
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Subscription Conflict",
+            Detail = ex.Message
+        };
+
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
     }
 
     private async Task HandleFluentValidationExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
