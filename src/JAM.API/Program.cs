@@ -24,6 +24,7 @@ services.AddAuthorization();
 services.AddJwtAuthentication(configuration);
 
 services.AddStripeConfiguration(configuration);
+services.AddOpenAiConfiguration(configuration);
 
 services.AddGlobalExceptionHandler();
 

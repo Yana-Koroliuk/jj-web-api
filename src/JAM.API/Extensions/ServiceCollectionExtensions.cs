@@ -4,9 +4,12 @@ using JAM.API.Routing;
 using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using OpenAI;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -179,6 +182,23 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<CustomerService>();
         services.AddSingleton<SubscriptionService>();
         services.AddSingleton<PriceService>();
+
+        return services;
+    }
+
+    internal static IServiceCollection AddOpenAiConfiguration(this IServiceCollection services, IConfiguration configuration)
+    {
+        var modelName = configuration["OpenAi:ModelName"];
+        var apiKey = configuration["OpenAi:ApiKey"];
+
+        services.AddHttpClient("OpenAi");
+
+        services.AddSingleton<IChatClient>(provider =>
+        {
+            return new OpenAIClient(apiKey)
+                             .GetChatClient(modelName)
+                             .AsIChatClient();
+        });
 
         return services;
     }

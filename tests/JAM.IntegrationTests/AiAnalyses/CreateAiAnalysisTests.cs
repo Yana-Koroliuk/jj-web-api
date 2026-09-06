@@ -28,6 +28,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         {
             Content = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
         var aiPersona = new AiPersona
@@ -145,11 +146,55 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Create_Should_ReturnBadRequest_When_AiPersonaIdIsInvalid()
+    public async Task Create_Should_ReturnBadRequest_When_JournalItemContentIsEmpty()
     {
         var journal = new Journal
         {
             Name = Faker.Lorem.Sentence(3),
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.Journals.AddAsync(journal);
+        await DbContext.SaveChangesAsync();
+
+        var journalItem = new JournalItem
+        {
+            Content = "                    ",
+            JournalId = journal.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.JournalItems.AddAsync(journalItem);
+        await DbContext.SaveChangesAsync();
+
+        var aiPersona = new AiPersona
+        {
+            Name = "Test Persona",
+            Description = "Description for Test Persona",
+            Characteristics = "Analytical, Creative",
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+
+        await DbContext.AiPersonas.AddAsync(aiPersona);
+        await DbContext.SaveChangesAsync();
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problemDetails.Should().NotBeNull();
+        problemDetails?.Title.Should().Be("Validation Error");
+        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
+        problemDetails?.Extensions.Should().ContainKey("errors");
+    }
+
+    [Fact]
+    public async Task Create_Should_ReturnBadRequest_When_AiPersonaIdIsInvalid()
+    {
+        var journal = new Journal
+        {
+            Name = Faker.Lorem.Sentence(4),
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
@@ -160,6 +205,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         {
             Content = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
         await DbContext.JournalItems.AddAsync(journalItem);
@@ -177,4 +223,88 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
         problemDetails?.Extensions.Should().ContainKey("errors");
     }
+
+    [Fact]
+    public async Task Create_Should_ReturnBadRequest_When_AiPersonaNameIsEmpty()
+    {
+        var journal = new Journal
+        {
+            Name = Faker.Lorem.Sentence(3),
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.Journals.AddAsync(journal);
+        await DbContext.SaveChangesAsync();
+
+        var journalItem = new JournalItem
+        {
+            Content = Faker.Lorem.Paragraph(),
+            JournalId = journal.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.JournalItems.AddAsync(journalItem);
+        await DbContext.SaveChangesAsync();
+
+        var aiPersona = new AiPersona
+        {
+            Name = "",
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.AiPersonas.AddAsync(aiPersona);
+        await DbContext.SaveChangesAsync();
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problemDetails.Should().NotBeNull();
+        problemDetails?.Title.Should().Be("Validation Error");
+        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
+        problemDetails?.Extensions.Should().ContainKey("errors");
+    }
+
+    [Fact]
+    public async Task Create_Should_ReturnBadRequest_When_AiPersonaDescriptionIsEmpty()
+    {
+        var journal = new Journal
+        {
+            Name = Faker.Lorem.Sentence(3),
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.Journals.AddAsync(journal);
+        await DbContext.SaveChangesAsync();
+
+        var journalItem = new JournalItem
+        {
+            Content = Faker.Lorem.Paragraph(),
+            JournalId = journal.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.JournalItems.AddAsync(journalItem);
+        await DbContext.SaveChangesAsync();
+
+        var aiPersona = new AiPersona
+        {
+            Name = "Test Persona",
+            Description = "",
+            UserId = Guid.Parse(TestConstants.TestUserId)
+        };
+        await DbContext.AiPersonas.AddAsync(aiPersona);
+        await DbContext.SaveChangesAsync();
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problemDetails.Should().NotBeNull();
+        problemDetails?.Title.Should().Be("Validation Error");
+        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
+        problemDetails?.Extensions.Should().ContainKey("errors");
+    }
+
 }
