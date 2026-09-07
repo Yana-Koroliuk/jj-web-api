@@ -1,9 +1,12 @@
-﻿using JAM.Infrastructure.Data;
+﻿using FluentAssertions.Common;
+using JAM.Infrastructure.Data;
+using JAM.IntegrationTests.TestDoubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Respawn;
@@ -36,6 +39,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 options.DefaultChallengeScheme = TestConstants.TestAuthenticationScheme;
             })
             .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestConstants.TestAuthenticationScheme, options => { });
+
+            services.RemoveAll(typeof(IChatClient));
+            services.AddSingleton<IChatClient, FakeChatClient>();
         });
     }
 
