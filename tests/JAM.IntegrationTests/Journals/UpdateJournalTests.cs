@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.Journals.Update;
+using JAM.Application.Journals.Update;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +24,7 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var command = new UpdateJournalCommand(journal.Id, Faker.Lorem.Sentence(5));
+        var command = new UpdateJournalCommand(journal.Id, Faker.Lorem.Sentence(5), "#FFFFFF");
 
         var response = await Client.PutAsJsonAsync("/api/journals", command);
 
@@ -38,7 +38,7 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Update_Should_ReturnNotFound_When_JournalDoesNotExist()
     {
-        var command = new UpdateJournalCommand(int.MaxValue, Faker.Lorem.Sentence(5));
+        var command = new UpdateJournalCommand(int.MaxValue, Faker.Lorem.Sentence(5), "#FFFFFF");
 
         var response = await Client.PutAsJsonAsync("/api/journals", command);
 
@@ -62,7 +62,7 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var command = new UpdateJournalCommand(journal.Id, string.Empty);
+        var command = new UpdateJournalCommand(journal.Id, string.Empty, "#FFFFFF");
 
         var response = await Client.PutAsJsonAsync("/api/journals", command);
 

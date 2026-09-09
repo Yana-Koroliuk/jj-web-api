@@ -17,6 +17,7 @@ public class DeleteTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
         var tag = new Tag
         {
             Name = "Sample Tag",
+            Color = "#FFFFFF",
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
@@ -52,6 +53,7 @@ public class DeleteTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
         var tag = new Tag
         {
             Name = "Sample Tag",
+            Color = "#FFFFFF",
             UserId = Guid.Empty
         };
 

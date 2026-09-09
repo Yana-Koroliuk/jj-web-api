@@ -24,8 +24,8 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var journalItems = new List<JournalItem>
         {
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journal.Id },
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journal.Id }
+            new() { ContentPlain = Faker.Lorem.Paragraph(), ContentJson = Faker.Lorem.Paragraph(), UserId = journal.UserId, JournalId = journal.Id },
+            new() { ContentPlain = Faker.Lorem.Paragraph(), ContentJson = Faker.Lorem.Paragraph(), UserId = journal.UserId, JournalId = journal.Id }
         };
 
         var aiPersonas = new List<AiPersona>
@@ -48,7 +48,7 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
         await DbContext.AiAnalyses.AddRangeAsync(aiAnalyses);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync($"/api/ai-analyses/journal-item/{journalItems[0].Id}");
+        var response = await Client.GetAsync($"/api/journal-items/{journalItems[0].Id}/ai-analyses");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -72,14 +72,16 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
-            JournalId = journal.Id
+            ContentPlain = Faker.Lorem.Paragraph(),
+            ContentJson = Faker.Lorem.Paragraph(),
+            JournalId = journal.Id,
+            UserId = journal.UserId
         };
 
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync($"/api/ai-analyses/journal-item/{journalItem.Id}");
+        var response = await Client.GetAsync($"/api/journal-items/{journalItem.Id}/ai-analyses");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -102,8 +104,8 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var journalItems = new List<JournalItem>
         {
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journal.Id },
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journal.Id }
+            new() { ContentPlain = Faker.Lorem.Paragraph(), ContentJson = Faker.Lorem.Paragraph(), UserId = journal.UserId, JournalId = journal.Id },
+            new() { ContentPlain = Faker.Lorem.Paragraph(), ContentJson = Faker.Lorem.Paragraph(), UserId = journal.UserId, JournalId = journal.Id }
         };
 
         var aiPersonas = new List<AiPersona>
@@ -131,7 +133,7 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
         await DbContext.AiAnalyses.AddRangeAsync(otherUserAiAnalyses);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync($"/api/ai-analyses/journal-item/{journalItems[0].Id}");
+        var response = await Client.GetAsync($"/api/journal-items/{journalItems[0].Id}/ai-analyses");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

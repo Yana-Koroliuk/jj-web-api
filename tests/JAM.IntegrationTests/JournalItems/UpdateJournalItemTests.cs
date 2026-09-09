@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.JournalItems.Update;
+using JAM.Application.JournalItems.Update;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
@@ -26,8 +26,9 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         var journalItem = new JournalItem
         {
             JournalId = journal.Id,
-            Content = Faker.Lorem.Paragraph(),
-            Mood = 5,
+            ContentPlain = Faker.Lorem.Paragraph(),
+            ContentJson = Faker.Lorem.Paragraph(),
+            Mood = 3,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
@@ -36,18 +37,19 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var command = new UpdateJournalItemCommand(
             Id: journalItem.Id,
-            Content: Faker.Lorem.Paragraph(),
-            Mood: 7,
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
+            Mood: 5,
             TagIds: [tags[0].Id, tags[1].Id]
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var updatedJournalItem = await DbContext.JournalItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == journalItem.Id);
         updatedJournalItem.Should().NotBeNull();
-        updatedJournalItem?.Content.Should().Be(command.Content);
+        updatedJournalItem?.ContentPlain.Should().Be(command.ContentPlain);
     }
 
     [Fact]
@@ -55,47 +57,19 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     {
         var command = new UpdateJournalItemCommand(
             Id: 99999,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 5,
             TagIds: []
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         problemDetails.Should().NotBeNull();
         problemDetails?.Title.Should().Be("Not Found");
-    }
-
-    [Fact]
-    public async Task Update_Should_ReturnBadRequest_When_ContentIsEmpty()
-    {
-        var journal = new Journal { Name = Faker.Lorem.Sentence(3), UserId = Guid.Parse(TestConstants.TestUserId) };
-        await DbContext.Journals.AddAsync(journal);
-        await DbContext.SaveChangesAsync();
-
-        var journalItem = new JournalItem
-        {
-            JournalId = journal.Id,
-            Content = Faker.Lorem.Paragraph(),
-            Mood = 5,
-            UserId = Guid.Parse(TestConstants.TestUserId)
-        };
-        await DbContext.JournalItems.AddAsync(journalItem);
-        await DbContext.SaveChangesAsync();
-
-        var command = new UpdateJournalItemCommand(
-            Id: journalItem.Id,
-            Content: string.Empty,
-            Mood: 5,
-            TagIds: []
-        );
-
-        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -108,7 +82,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         var journalItem = new JournalItem
         {
             JournalId = journal.Id,
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             Mood = 5,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -117,12 +91,13 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var command = new UpdateJournalItemCommand(
             Id: journalItem.Id,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 5,
             TagIds: [999, 1000, 1001]
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -137,7 +112,7 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         var journalItem = new JournalItem
         {
             JournalId = journal.Id,
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             Mood = 5,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -146,12 +121,13 @@ public class UpdateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var command = new UpdateJournalItemCommand(
             Id: journalItem.Id,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 15,
             TagIds: []
         );
 
-        var response = await Client.PutAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PutAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }

@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.JournalItems.Create;
+using JAM.Application.JournalItems.Create;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
@@ -25,12 +25,13 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var command = new CreateJournalItemCommand(
             JournalId: journal.Id,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 5,
             TagIds: [tags[0].Id, tags[1].Id]
         );
 
-        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -39,7 +40,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var createdJournalItem = await DbContext.JournalItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == journalItemId);
         createdJournalItem.Should().NotBeNull();
-        createdJournalItem?.Content.Should().Be(command.Content);
+        createdJournalItem?.ContentPlain.Should().Be(command.ContentPlain);
     }
 
     [Fact]
@@ -47,12 +48,13 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     {
         var command = new CreateJournalItemCommand(
             JournalId: 99999,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 5,
             TagIds: []
         );
 
-        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
@@ -62,37 +64,20 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     }
 
     [Fact]
-    public async Task Create_Should_ReturnBadRequest_When_ContentIsEmpty()
-    {
-        var journal = new Journal { Name = Faker.Lorem.Sentence(3), UserId = Guid.Parse(TestConstants.TestUserId) };
-        var command = new CreateJournalItemCommand(
-            JournalId: journal.Id,
-            Content: string.Empty,
-            Mood: 5,
-            TagIds: []
-        );
-        await DbContext.Journals.AddAsync(journal);
-        await DbContext.SaveChangesAsync();
-
-        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NonExistingTagsProvided()
     {
         var journal = new Journal { Name = Faker.Lorem.Sentence(3), UserId = Guid.Parse(TestConstants.TestUserId) };
         var command = new CreateJournalItemCommand(
             JournalId: journal.Id,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 5,
             TagIds: [999, 1000, 1001]
         );
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -104,14 +89,15 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         var journal = new Journal { Name = Faker.Lorem.Sentence(3), UserId = Guid.Parse(TestConstants.TestUserId) };
         var command = new CreateJournalItemCommand(
             JournalId: journal.Id,
-            Content: Faker.Lorem.Paragraph(),
+            ContentPlain: Faker.Lorem.Paragraph(),
+            ContentJson: Faker.Lorem.Paragraph(),
             Mood: 15,
             TagIds: []
         );
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.PostAsJsonAsync("/api/journal-item", command);
+        var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }

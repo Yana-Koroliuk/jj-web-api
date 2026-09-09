@@ -1,4 +1,4 @@
-﻿using JAM.Application.Interfaces;
+﻿using JAM.Application.Abstractions.Security;
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 

@@ -19,14 +19,14 @@ public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseI
         var journalItem = new JournalItem
         {
             JournalId = journal.Id,
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             Mood = 5,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.DeleteAsync($"/api/journal-item/{journalItem.Id}");
+        var response = await Client.DeleteAsync($"/api/journal-items/{journalItem.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
@@ -37,7 +37,7 @@ public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     [Fact]
     public async Task Delete_Should_ReturnNotFound_When_ItDoesNotExist()
     {
-        var response = await Client.DeleteAsync("/api/journal-item/99999");
+        var response = await Client.DeleteAsync("/api/journal-items/99999");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 

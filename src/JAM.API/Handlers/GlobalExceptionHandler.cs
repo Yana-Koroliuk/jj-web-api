@@ -1,5 +1,5 @@
 ﻿using FluentValidation;
-using JAM.Application.Exceptions;
+using JAM.Application.Abstractions.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,7 +19,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessExceptionAsync },
             { typeof(NotFoundException), HandleNotFoundExceptionAsync },
             { typeof(BadRequestException), HandleBadRequestExceptionAsync },
-            { typeof(SubscriptionConflictException), HandleSubscriptionConflictExceptionAsync }
+            { typeof(ConflictException), HandleConflictExceptionAsync }
         };
     }
 
@@ -39,12 +39,12 @@ public class GlobalExceptionHandler : IExceptionHandler
         return true;
     }
 
-    private async Task HandleSubscriptionConflictExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
+    private async Task HandleConflictExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
     {
         var problemDetails = new ProblemDetails
         {
             Status = StatusCodes.Status409Conflict,
-            Title = "Subscription Conflict",
+            Title = "Conflict",
             Detail = ex.Message
         };
 

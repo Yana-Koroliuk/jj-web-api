@@ -1,51 +1,44 @@
-﻿using JAM.Application.Commands.AiAnalyses.Create;
-using JAM.Application.Commands.AiAnalyses.Delete;
-using JAM.Application.Queries.AiAnalyses.GetAll;
-using JAM.Application.Queries.AiAnalyses.GetAllByJournalItemId;
-using JAM.Application.Queries.AiAnalyses.GetById;
+﻿using JAM.Application.Abstractions.Messaging;
+using JAM.Application.AiAnalyses.Create;
+using JAM.Application.AiAnalyses.Delete;
+using JAM.Application.AiAnalyses.Get;
+using JAM.Application.AiAnalyses.GetById;
+using JAM.Application.DTOs;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
 
-public class AiAnalysesController : ApiController
+public class AiAnalysesController(
+    ICommandHandler<CreateAiAnalysisCommand, int> createHandler,
+    IQueryHandler<GetAiAnalysesQuery, List<AiAnalysisDto>> getAllHandler,
+    IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto> getByIdHandler,
+    ICommandHandler<DeleteAiAnalysisCommand> deleteHandler) : ApiController
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAiAnalysisCommand command, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(command, cancellationToken);
-
+        var result = await createHandler.Handle(command, cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new GetAllAiAnalysesQuery(), cancellationToken);
-
-        return Ok(result);
-    }
-
-    [HttpGet("journal-item/{journalItemId}")]
-    public async Task<IActionResult> GetAllByJournalItemId([FromRoute] int journalItemId, CancellationToken cancellationToken)
-    {
-        var result = await Mediator.Send(new GetAllAiAnalysesByJournalItemIdQuery(journalItemId), cancellationToken);
-
+        var result = await getAllHandler.Handle(new GetAiAnalysesQuery(), cancellationToken);
         return Ok(result);
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById([FromRoute] int id, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new GetAiAnalysisByIdQuery(id), cancellationToken);
-
+        var result = await getByIdHandler.Handle(new GetAiAnalysisByIdQuery(id), cancellationToken);
         return Ok(result);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
     {
-        await Mediator.Send(new DeleteAiAnalysisCommand(id), cancellationToken);
-
+        await deleteHandler.Handle(new DeleteAiAnalysisCommand(id), cancellationToken);
         return NoContent();
     }
 }

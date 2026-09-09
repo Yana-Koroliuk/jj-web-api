@@ -1,0 +1,32 @@
+﻿using JAM.Application.Abstractions.Data;
+using JAM.Application.Abstractions.Messaging;
+using JAM.Application.Abstractions.Security;
+using JAM.Application.DTOs;
+using Microsoft.EntityFrameworkCore;
+
+namespace JAM.Application.AiPersonas.Get;
+
+public record GetAiPersonasQuery() : IQuery<List<AiPersonaDto>>;
+
+public class GetAiPersonasQueryHandler(IApplicationDbContext context, IUserContext userContext) : IQueryHandler<GetAiPersonasQuery, List<AiPersonaDto>>
+{
+    public async Task<List<AiPersonaDto>> Handle(GetAiPersonasQuery request, CancellationToken cancellationToken)
+    {
+        var aiPersonas = await context.AiPersonas
+            .AsNoTracking()
+            .Where(x => x.UserId == userContext.UserId)
+            .Select(x => new AiPersonaDto(
+                x.Id,
+                x.Name,
+                x.Description,
+                x.Characteristics,
+                x.CreatedOn,
+                x.CreatedBy,
+                x.ModifiedOn,
+                x.ModifiedBy
+            ))
+            .ToListAsync(cancellationToken);
+
+        return aiPersonas;
+    }
+}

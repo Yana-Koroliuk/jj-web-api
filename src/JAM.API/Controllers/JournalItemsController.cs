@@ -1,0 +1,62 @@
+﻿using JAM.Application.Abstractions.Messaging;
+using JAM.Application.AiAnalyses.GetByJournalItemId;
+using JAM.Application.DTOs;
+using JAM.Application.JournalItems.Create;
+using JAM.Application.JournalItems.Delete;
+using JAM.Application.JournalItems.Get;
+using JAM.Application.JournalItems.GetById;
+using JAM.Application.JournalItems.Update;
+using Microsoft.AspNetCore.Mvc;
+
+namespace JAM.API.Controllers;
+
+public class JournalItemsController(
+    ICommandHandler<CreateJournalItemCommand, int> createHandler,
+    IQueryHandler<GetJournalItemsQuery, List<JournalItemDto>> getAllHandler,
+    IQueryHandler<GetJournalItemByIdQuery, JournalItemDto> getByIdHandler,
+    IQueryHandler<GetAiAnalysesByJournalItemIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
+    ICommandHandler<UpdateJournalItemCommand, int> updateHandler,
+    ICommandHandler<DeleteJournalItemCommand> deleteHandler) : ApiController
+{
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateJournalItemCommand command, CancellationToken cancellationToken)
+    {
+        var result = await createHandler.Handle(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var result = await getAllHandler.Handle(new GetJournalItemsQuery(), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await getByIdHandler.Handle(new GetJournalItemByIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id}/ai-analyses")]
+    public async Task<IActionResult> GetAiAnalyses([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await getAiAnalysesHandler.Handle(new GetAiAnalysesByJournalItemIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPut]
+    public async Task<IActionResult> Update([FromBody] UpdateJournalItemCommand command, CancellationToken cancellationToken)
+    {
+        var result = await updateHandler.Handle(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        await deleteHandler.Handle(new DeleteJournalItemCommand(id), cancellationToken);
+        return NoContent();
+    }
+}

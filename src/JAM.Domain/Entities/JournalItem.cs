@@ -7,7 +7,8 @@ public class JournalItem : AuditableEntity
     public int Id { get; set; }
     public int JournalId { get; set; }
     public Guid UserId { get; set; }
-    public string Content { get; set; } = string.Empty;
+    public string ContentPlain { get; set; } = string.Empty;
+    public string ContentJson { get; set; } = string.Empty;
     public int? Mood { get; set; }
 
     public Journal Journal { get; set; } = null!;

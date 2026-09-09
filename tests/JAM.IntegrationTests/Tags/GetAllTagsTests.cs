@@ -15,8 +15,8 @@ public class GetAllTagsTests(CustomWebApplicationFactory factory) : BaseIntegrat
     {
         var tags = new List<Tag>
         {
-            new() { Name = "Tag1", UserId = Guid.Parse(TestConstants.TestUserId) },
-            new() { Name = "Tag2", UserId = Guid.Parse(TestConstants.TestUserId) }
+            new() { Name = "Tag1", Color="#1DAADB", UserId = Guid.Parse(TestConstants.TestUserId) },
+            new() { Name = "Tag2", Color="#0EB9F5", UserId = Guid.Parse(TestConstants.TestUserId) }
         };
 
         await DbContext.Tags.AddRangeAsync(tags);
@@ -48,8 +48,8 @@ public class GetAllTagsTests(CustomWebApplicationFactory factory) : BaseIntegrat
     {
         var userTags = new List<Tag>
         {
-            new() { Name = "UserTag1", UserId = Guid.Parse(TestConstants.TestUserId) },
-            new() { Name = "UserTag2", UserId = Guid.Parse(TestConstants.TestUserId) }
+            new() { Name = "UserTag1", Color="#1DDBCA", UserId = Guid.Parse(TestConstants.TestUserId) },
+            new() { Name = "UserTag2", Color="#A45DDB", UserId = Guid.Parse(TestConstants.TestUserId) }
         };
 
         var otherUserTags = new List<Tag>

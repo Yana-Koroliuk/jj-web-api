@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.Tags.Create;
+using JAM.Application.Tags.Create;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +14,7 @@ public class CreateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
     [Fact]
     public async Task Create_Should_CreateTag_When_CommandIsValid()
     {
-        var command = new CreateTagCommand("Sample Tag");
+        var command = new CreateTagCommand("Sample Tag", "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/tags", command);
 
@@ -31,7 +31,7 @@ public class CreateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
     [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NameIsEmpty()
     {
-        var command = new CreateTagCommand(string.Empty);
+        var command = new CreateTagCommand(string.Empty, "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/tags", command);
 
@@ -47,7 +47,7 @@ public class CreateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
     [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NameExceedsMaxLength()
     {
-        var command = new CreateTagCommand(new string('a', 31));
+        var command = new CreateTagCommand(new string('a', 31), "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/tags", command);
 

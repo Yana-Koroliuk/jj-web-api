@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.Tags.Update;
+using JAM.Application.Tags.Update;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -18,13 +18,14 @@ public class UpdateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
         var tag = new Tag
         {
             Name = "Initial Tag",
+            Color = "#FFFFFF",
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
         await DbContext.Tags.AddAsync(tag);
         await DbContext.SaveChangesAsync();
 
-        var command = new UpdateTagCommand(tag.Id, "Updated Tag");
+        var command = new UpdateTagCommand(tag.Id, "Updated Tag", "#000000");
 
         var response = await Client.PutAsJsonAsync("/api/tags", command);
 
@@ -38,7 +39,7 @@ public class UpdateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
     [Fact]
     public async Task Update_Should_ReturnNotFound_When_TagDoesNotExist()
     {
-        var command = new UpdateTagCommand(int.MaxValue, "Updated Tag");
+        var command = new UpdateTagCommand(int.MaxValue, "Updated Tag", "#FFFFFF");
 
         var response = await Client.PutAsJsonAsync("/api/tags", command);
 
@@ -56,13 +57,14 @@ public class UpdateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
         var tag = new Tag
         {
             Name = "Initial Tag",
+            Color = "#FFFFFF",
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
 
         await DbContext.Tags.AddAsync(tag);
         await DbContext.SaveChangesAsync();
 
-        var command = new UpdateTagCommand(tag.Id, string.Empty);
+        var command = new UpdateTagCommand(tag.Id, string.Empty, "#000000");
 
         var response = await Client.PutAsJsonAsync("/api/tags", command);
 

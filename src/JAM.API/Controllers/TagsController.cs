@@ -1,42 +1,44 @@
-﻿using JAM.Application.Commands.Tags.Create;
-using JAM.Application.Commands.Tags.Delete;
-using JAM.Application.Commands.Tags.Update;
-using JAM.Application.Queries.Tag.GetAll;
+﻿using JAM.Application.Abstractions.Messaging;
+using JAM.Application.DTOs;
+using JAM.Application.Tags.Create;
+using JAM.Application.Tags.Delete;
+using JAM.Application.Tags.Get;
+using JAM.Application.Tags.Update;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
 
-public class TagsController : ApiController
+public class TagsController(
+    ICommandHandler<CreateTagCommand, int> createHandler,
+    IQueryHandler<GetTagsQuery, List<TagDto>> getAllHandler,
+    ICommandHandler<UpdateTagCommand, int> updateHandler,
+    ICommandHandler<DeleteTagCommand> deleteHandler) : ApiController
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateTagCommand command, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(command, cancellationToken);
-
+        var result = await createHandler.Handle(command, cancellationToken);
         return Ok(result);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(new GetAllTagsQuery(), cancellationToken);
-
+        var result = await getAllHandler.Handle(new GetTagsQuery(), cancellationToken);
         return Ok(result);
     }
 
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] UpdateTagCommand command, CancellationToken cancellationToken)
     {
-        var result = await Mediator.Send(command, cancellationToken);
-
+        var result = await updateHandler.Handle(command, cancellationToken);
         return Ok(result);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
     {
-        await Mediator.Send(new DeleteTagCommand(id), cancellationToken);
-
+        await deleteHandler.Handle(new DeleteTagCommand(id), cancellationToken);
         return NoContent();
     }
 }
