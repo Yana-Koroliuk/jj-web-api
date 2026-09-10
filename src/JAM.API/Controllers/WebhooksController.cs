@@ -1,11 +1,12 @@
-﻿using JAM.Application.Commands.Webhooks;
+﻿using JAM.Application.Abstractions.Messaging;
+using JAM.Application.Webhooks.Stripe;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
 
 [AllowAnonymous]
-public class WebhooksController : ApiController
+public class WebhooksController(ICommandHandler<ProcessStripeWebhookCommand> stripeWebhookHandler) : ApiController
 {
     [HttpPost("stripe")]
     public async Task<IActionResult> StripeWebhook(CancellationToken cancellationToken)
@@ -13,8 +14,7 @@ public class WebhooksController : ApiController
         var webhookPayload = await new StreamReader(Request.Body).ReadToEndAsync(cancellationToken);
         var stripeSignature = Request.Headers["Stripe-Signature"];
 
-        await Mediator.Send(new ProcessStripeWebhookCommand(webhookPayload, stripeSignature), cancellationToken);
-
+        await stripeWebhookHandler.Handle(new ProcessStripeWebhookCommand(webhookPayload, stripeSignature), cancellationToken);
         return Ok();
     }
 }

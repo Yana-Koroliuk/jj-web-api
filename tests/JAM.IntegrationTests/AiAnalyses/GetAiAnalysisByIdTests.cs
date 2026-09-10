@@ -25,7 +25,7 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
         };
 
@@ -93,7 +93,7 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
         };
 

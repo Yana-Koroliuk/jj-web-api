@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
-using JAM.Application.Behaviors;
+using JAM.Application.Abstractions.Behaviors;
+using JAM.Application.Abstractions.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
@@ -11,15 +12,26 @@ public static class DependencyInjection
     {
         var executingAssembly = Assembly.GetExecutingAssembly();
 
-        services.AddAutoMapper(executingAssembly);
+        services.Scan(scan => scan
+            .FromAssemblies(executingAssembly)
+            .AddClasses(classes => classes.AssignableTo(typeof(IQueryHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces()
+            .WithScopedLifetime());
 
-        services.AddMediatR(configuration =>
-        {
-            configuration.RegisterServicesFromAssembly(executingAssembly);
+        services.Scan(scan => scan
+            .FromAssemblies(executingAssembly)
+            .AddClasses(classes => classes.AssignableTo(typeof(ICommandHandler<>)), publicOnly: false)
+                .AsImplementedInterfaces()
+            .AddClasses(classes => classes.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces()
+            .WithScopedLifetime());
 
-            configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
-            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
-        });
+        services.Decorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.CommandHandler<,>));
+        services.Decorate(typeof(ICommandHandler<>), typeof(ValidationDecorator.CommandBaseHandler<>));
+
+        services.Decorate(typeof(IQueryHandler<,>), typeof(LoggingDecorator.QueryHandler<,>));
+        services.Decorate(typeof(ICommandHandler<,>), typeof(LoggingDecorator.CommandHandler<,>));
+        services.Decorate(typeof(ICommandHandler<>), typeof(LoggingDecorator.CommandBaseHandler<>));
 
         services.AddValidatorsFromAssembly(executingAssembly);
 

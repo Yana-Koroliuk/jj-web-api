@@ -1,4 +1,5 @@
-﻿using JAM.Application.Interfaces;
+﻿using JAM.Application.Abstractions.Data;
+using JAM.Application.Abstractions.Security;
 using JAM.Infrastructure.Data;
 using JAM.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;

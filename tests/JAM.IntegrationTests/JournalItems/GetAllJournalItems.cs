@@ -30,14 +30,14 @@ public class GetAllJournalItems(CustomWebApplicationFactory factory) : BaseInteg
 
         var journalItems = new List<JournalItem>
         {
-            new() { JournalId = journal1.Id, Content = Faker.Lorem.Paragraph(), Mood = 5, UserId = Guid.Parse(TestConstants.TestUserId) },
-            new() { JournalId = journal2.Id, Content = Faker.Lorem.Paragraph(), Mood = 7, UserId = Guid.Parse(TestConstants.TestUserId) }
+            new() { JournalId = journal1.Id, ContentPlain = Faker.Lorem.Paragraph(), Mood = 3, UserId = Guid.Parse(TestConstants.TestUserId) },
+            new() { JournalId = journal2.Id, ContentPlain = Faker.Lorem.Paragraph(), Mood = 5, UserId = Guid.Parse(TestConstants.TestUserId) }
         };
 
         await DbContext.JournalItems.AddRangeAsync(journalItems);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync("/api/journal-item");
+        var response = await Client.GetAsync("/api/journal-items");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

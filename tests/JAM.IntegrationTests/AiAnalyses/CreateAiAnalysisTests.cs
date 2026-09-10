@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.AiAnalyses.Create;
+using JAM.Application.AiAnalyses.Create;
 using JAM.Domain.Entities;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -26,7 +26,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -73,7 +73,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
         };
 
@@ -158,7 +158,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = "                    ",
+            ContentPlain = "                    ",
             JournalId = journal.Id,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -203,7 +203,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -237,7 +237,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -278,7 +278,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
@@ -306,5 +306,4 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
         problemDetails?.Extensions.Should().ContainKey("errors");
     }
-
 }

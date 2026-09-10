@@ -9,5 +9,7 @@ public class JournalConfiguration : IEntityTypeConfiguration<Journal>
     public void Configure(EntityTypeBuilder<Journal> builder)
     {
         builder.Property(j => j.Name).HasMaxLength(100);
+
+        builder.Property(j => j.Color).HasMaxLength(7);
     }
 }

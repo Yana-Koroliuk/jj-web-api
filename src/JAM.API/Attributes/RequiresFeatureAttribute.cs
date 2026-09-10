@@ -1,34 +1,43 @@
-﻿using MediatR;
+﻿using JAM.Application.Abstractions.Messaging;
+using JAM.Application.Abstractions.Security;
+using JAM.Application.DTOs;
+using JAM.Application.Subscriptions.GetFeatures;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using JAM.Application.Queries.Subscriptions;
-using JAM.Application.Interfaces;
 
 namespace JAM.API.Attributes;
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public class RequiresFeatureAttribute(params string[] requiredFeatures) : Attribute, IAsyncAuthorizationFilter
+public class RequiresFeatureAttribute : TypeFilterAttribute
 {
-    private readonly string[] _requiredFeatures = requiredFeatures;
-
-    public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
+    public RequiresFeatureAttribute(params string[] requiredFeatures)
+        : base(typeof(RequiresFeatureFilter))
     {
-        var serviceProvider = context.HttpContext.RequestServices;
-        var mediator = serviceProvider.GetRequiredService<IMediator>();
-        var userContext = serviceProvider.GetRequiredService<IUserContext>();
+        Arguments = [requiredFeatures];
+    }
 
-        if (!userContext.IsAuthenticated)
+    private class RequiresFeatureFilter(
+        IUserContext userContext,
+        IQueryHandler<GetSubscriptionFeaturesQuery, SubscriptionFeaturesDto> queryHandler,
+        string[] requiredFeatures) : IAsyncAuthorizationFilter
+    {
+        public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
-            context.Result = new UnauthorizedResult();
-            return;
-        }
+            if (!userContext.IsAuthenticated)
+            {
+                context.Result = new UnauthorizedResult();
+                return;
+            }
 
-        var subscriptionFeatures = await mediator.Send(new GetSubscriptionFeaturesForUser());
-        var isAccessAllowed = _requiredFeatures.Any(feature => subscriptionFeatures.ActiveFeatures.Contains(feature));
+            var subscriptionFeatures = await queryHandler
+                .Handle(new GetSubscriptionFeaturesQuery(),
+                        context.HttpContext.RequestAborted);
 
-        if (!isAccessAllowed)
-        {
-            context.Result = new ForbidResult();
+            if (!requiredFeatures
+                    .Any(f => subscriptionFeatures.ActiveFeatures.Contains(f)))
+            {
+                context.Result = new ForbidResult();
+            }
         }
     }
 }

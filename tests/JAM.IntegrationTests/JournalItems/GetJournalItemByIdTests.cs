@@ -19,27 +19,27 @@ public class GetJournalItemByIdTests(CustomWebApplicationFactory factory) : Base
         var journalItem = new JournalItem
         {
             JournalId = journal.Id,
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             Mood = 5,
             UserId = Guid.Parse(TestConstants.TestUserId)
         };
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var response = await Client.GetAsync($"/api/journal-item/{journalItem.Id}");
+        var response = await Client.GetAsync($"/api/journal-items/{journalItem.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var journalItemDto = await response.Content.ReadFromJsonAsync<JournalItemDto>();
         journalItemDto.Should().NotBeNull();
         journalItemDto?.Id.Should().Be(journalItem.Id);
-        journalItemDto?.Content.Should().Be(journalItem.Content);
+        journalItemDto?.ContentPlain.Should().Be(journalItem.ContentPlain);
     }
 
     [Fact]
     public async Task GetById_Should_ReturnNotFound_When_ItDoesNotExist()
     {
-        var response = await Client.GetAsync("/api/journal-item/99999");
+        var response = await Client.GetAsync("/api/journal-items/99999");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 

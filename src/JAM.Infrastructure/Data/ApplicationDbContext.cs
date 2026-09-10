@@ -1,4 +1,4 @@
-﻿using JAM.Application.Interfaces;
+﻿using JAM.Application.Abstractions.Data;
 using JAM.Domain.Entities;
 using JAM.Domain.Entities.Abstractions;
 using Microsoft.AspNetCore.Http;

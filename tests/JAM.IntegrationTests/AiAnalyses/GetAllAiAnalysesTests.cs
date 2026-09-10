@@ -24,8 +24,8 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItems = new List<JournalItem>
         {
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journals[0].Id },
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journals[1].Id }
+            new() { ContentPlain = Faker.Lorem.Paragraph(), JournalId = journals[0].Id },
+            new() { ContentPlain = Faker.Lorem.Paragraph(), JournalId = journals[1].Id }
         };
 
         var aiPersonas = new List<AiPersona>
@@ -83,8 +83,8 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItems = new List<JournalItem>
         {
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journals[0].Id },
-            new() { Content = Faker.Lorem.Paragraph(), JournalId = journals[1].Id }
+            new() { ContentPlain = Faker.Lorem.Paragraph(), JournalId = journals[0].Id },
+            new() { ContentPlain = Faker.Lorem.Paragraph(), JournalId = journals[1].Id }
         };
 
         var aiPersonas = new List<AiPersona>

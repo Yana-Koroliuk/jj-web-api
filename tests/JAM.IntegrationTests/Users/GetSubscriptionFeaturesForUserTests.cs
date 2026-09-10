@@ -1,9 +1,9 @@
 ﻿using FluentAssertions;
+using JAM.Application.DTOs;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
-using System.Net.Http.Json;
 using System.Net;
-using JAM.Application.DTOs;
+using System.Net.Http.Json;
 
 namespace JAM.IntegrationTests.Users;
 
@@ -19,5 +19,4 @@ public class GetSubscriptionFeaturesForUserTests(CustomWebApplicationFactory fac
         var subscriptionFeatures = await response.Content.ReadFromJsonAsync<SubscriptionFeaturesDto>();
         subscriptionFeatures.Should().NotBeNull();
     }
-
 }

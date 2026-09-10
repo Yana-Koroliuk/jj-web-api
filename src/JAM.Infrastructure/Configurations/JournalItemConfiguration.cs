@@ -8,11 +8,13 @@ public class JournalItemConfiguration : IEntityTypeConfiguration<JournalItem>
 {
     public void Configure(EntityTypeBuilder<JournalItem> builder)
     {
-        builder.Property(ji => ji.Content).HasMaxLength(5000);
+        builder.Property(ji => ji.ContentPlain).HasMaxLength(5000);
+
+        builder.Property(ji => ji.ContentJson).HasColumnType("nvarchar(max)");
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_JournalItem_Mood", "[Mood] IS NULL OR ([Mood] >= 0 AND [Mood] <= 10)");
+            t.HasCheckConstraint("CK_JournalItem_Mood", "[Mood] IS NULL OR ([Mood] >= 0 AND [Mood] <= 5)");
         });
 
         builder.HasOne(ji => ji.Journal)

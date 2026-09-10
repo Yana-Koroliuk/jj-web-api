@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Application.Commands.Journals.Create;
+using JAM.Application.Journals.Create;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +14,7 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Create_Should_CreateJournal_When_CommandIsValid()
     {
-        var command = new CreateJournalCommand(Faker.Lorem.Sentence(3));
+        var command = new CreateJournalCommand(Faker.Lorem.Sentence(3), "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
@@ -31,7 +31,7 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NameIsEmpty()
     {
-        var command = new CreateJournalCommand(string.Empty);
+        var command = new CreateJournalCommand(string.Empty, "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
@@ -47,7 +47,7 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NameExceedsMaxLength()
     {
-        var command = new CreateJournalCommand(Faker.Lorem.Sentence(101));
+        var command = new CreateJournalCommand(Faker.Lorem.Sentence(101), "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 

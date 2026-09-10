@@ -5,7 +5,6 @@ using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -191,14 +190,7 @@ internal static class ServiceCollectionExtensions
         var modelName = configuration["OpenAi:ModelName"];
         var apiKey = configuration["OpenAi:ApiKey"];
 
-        services.AddHttpClient("OpenAi");
-
-        services.AddSingleton<IChatClient>(provider =>
-        {
-            return new OpenAIClient(apiKey)
-                             .GetChatClient(modelName)
-                             .AsIChatClient();
-        });
+        services.AddChatClient(new OpenAIClient(apiKey).GetChatClient(modelName).AsIChatClient());
 
         return services;
     }

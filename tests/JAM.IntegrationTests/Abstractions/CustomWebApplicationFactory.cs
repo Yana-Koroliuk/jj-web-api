@@ -1,6 +1,4 @@
-﻿using FluentAssertions.Common;
-using JAM.Infrastructure.Data;
-using JAM.IntegrationTests.TestDoubles;
+﻿using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

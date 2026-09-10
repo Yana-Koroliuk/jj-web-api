@@ -25,7 +25,7 @@ public class DeleteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
         };
 
@@ -89,7 +89,7 @@ public class DeleteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var journalItem = new JournalItem
         {
-            Content = Faker.Lorem.Paragraph(),
+            ContentPlain = Faker.Lorem.Paragraph(),
             JournalId = journal.Id,
         };
 
