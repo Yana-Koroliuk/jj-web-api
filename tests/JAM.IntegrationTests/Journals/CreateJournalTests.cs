@@ -14,7 +14,7 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Create_Should_CreateJournal_When_CommandIsValid()
     {
-        var command = new CreateJournalCommand(Faker.Lorem.Sentence(3), "#FFFFFF");
+        var command = new CreateJournalCommand(Faker.Lorem.Sentence(3), string.Empty, "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
@@ -31,7 +31,7 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NameIsEmpty()
     {
-        var command = new CreateJournalCommand(string.Empty, "#FFFFFF");
+        var command = new CreateJournalCommand(string.Empty, string.Empty, "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
@@ -47,7 +47,7 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Create_Should_ReturnBadRequest_When_NameExceedsMaxLength()
     {
-        var command = new CreateJournalCommand(Faker.Lorem.Sentence(101), "#FFFFFF");
+        var command = new CreateJournalCommand(Faker.Lorem.Sentence(101), string.Empty, "#FFFFFF");
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 

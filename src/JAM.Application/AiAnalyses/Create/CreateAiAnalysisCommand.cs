@@ -10,7 +10,7 @@ using System.Text;
 
 namespace JAM.Application.AiAnalyses.Create;
 
-public record CreateAiAnalysisCommand(int JournalItemId, int AiPersonaId) : ICommand<int>;
+public record CreateAiAnalysisCommand(int JournalItemId, int AiPersonaId, bool IsFavorite) : ICommand<int>;
 
 public class CreateAiAnalysisCommandHandler(IApplicationDbContext context, IChatClient aiChatClient, IUserContext userContext) : ICommandHandler<CreateAiAnalysisCommand, int>
 {
@@ -63,7 +63,8 @@ public class CreateAiAnalysisCommandHandler(IApplicationDbContext context, IChat
             JournalItemId = request.JournalItemId,
             AiPersonaId = request.AiPersonaId,
             UserId = userContext.UserId,
-            Insights = sb.ToString()
+            Insights = sb.ToString(),
+            IsFavorite = request.IsFavorite,
         };
 
         context.AiAnalyses.Add(aiAnalysis);

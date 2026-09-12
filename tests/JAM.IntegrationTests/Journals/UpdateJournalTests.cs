@@ -24,7 +24,7 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var command = new UpdateJournalCommand(journal.Id, Faker.Lorem.Sentence(5), "#FFFFFF");
+        var command = new UpdateJournalCommand(journal.Id, Faker.Lorem.Sentence(5), string.Empty, "#FFFFFF", false);
 
         var response = await Client.PutAsJsonAsync("/api/journals", command);
 
@@ -38,7 +38,7 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
     [Fact]
     public async Task Update_Should_ReturnNotFound_When_JournalDoesNotExist()
     {
-        var command = new UpdateJournalCommand(int.MaxValue, Faker.Lorem.Sentence(5), "#FFFFFF");
+        var command = new UpdateJournalCommand(int.MaxValue, Faker.Lorem.Sentence(5), string.Empty, "#FFFFFF", false);
 
         var response = await Client.PutAsJsonAsync("/api/journals", command);
 
@@ -62,7 +62,7 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
         await DbContext.Journals.AddAsync(journal);
         await DbContext.SaveChangesAsync();
 
-        var command = new UpdateJournalCommand(journal.Id, string.Empty, "#FFFFFF");
+        var command = new UpdateJournalCommand(journal.Id, string.Empty, string.Empty, "#FFFFFF", false);
 
         var response = await Client.PutAsJsonAsync("/api/journals", command);
 

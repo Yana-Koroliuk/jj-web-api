@@ -43,7 +43,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -80,7 +80,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, int.MaxValue);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, int.MaxValue, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -106,7 +106,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(int.MaxValue, aiPersona.Id);
+        var command = new CreateAiAnalysisCommand(int.MaxValue, aiPersona.Id, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -132,7 +132,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(-1, aiPersona.Id);
+        var command = new CreateAiAnalysisCommand(-1, aiPersona.Id, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -176,7 +176,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -211,7 +211,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, -1);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, -1, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -252,7 +252,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -294,7 +294,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 

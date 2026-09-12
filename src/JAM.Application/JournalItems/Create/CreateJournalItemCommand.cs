@@ -39,6 +39,7 @@ public class CreateJournalItemCommandHandler(IApplicationDbContext context, IUse
         return journalItem.Id;
     }
 
+    // TODO: Move to a shared utility class if needed elsewhere
     private async Task<List<Tag>> LoadAndValidateTags(IEnumerable<int>? tagIds, CancellationToken cancellationToken)
     {
         var ids = tagIds?.Distinct().ToList() ?? [];

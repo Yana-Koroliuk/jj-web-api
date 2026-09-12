@@ -5,7 +5,7 @@ using JAM.Domain.Entities;
 
 namespace JAM.Application.Journals.Create;
 
-public record CreateJournalCommand(string Name, string Color) : ICommand<int>;
+public record CreateJournalCommand(string Name, string? Description, string Color, bool IsFavorite = false) : ICommand<int>;
 
 public class CreateJournalCommandHandler(IApplicationDbContext context, IUserContext userContext) : ICommandHandler<CreateJournalCommand, int>
 {
@@ -15,7 +15,9 @@ public class CreateJournalCommandHandler(IApplicationDbContext context, IUserCon
         {
             UserId = userContext.UserId,
             Name = request.Name,
+            Description = request.Description,
             Color = request.Color,
+            IsFavorite = request.IsFavorite
         };
 
         context.Journals.Add(journal);

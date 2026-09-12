@@ -5,6 +5,7 @@ public record AiAnalysisDto(
     int JournalItemId,
     int AiPersonaId,
     string Insights,
+    bool IsFavorite,
     DateTime CreatedOn,
     string CreatedBy,
     DateTime? ModifiedOn,

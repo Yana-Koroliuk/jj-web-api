@@ -6,7 +6,7 @@ public record JournalItemDto(
     string ContentPlain,
     string ContentJson,
     int? Mood,
-    List<int> TagIds,
+    List<TagDto> Tags,
     DateTime CreatedOn,
     string CreatedBy,
     DateTime? ModifiedOn,
