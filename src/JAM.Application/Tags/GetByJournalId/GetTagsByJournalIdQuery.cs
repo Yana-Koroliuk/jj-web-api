@@ -28,6 +28,9 @@ public class GetTagsByJournalIdQueryHandler(IApplicationDbContext context, IUser
                 t.Id,
                 t.Name,
                 t.Color,
+                t.JournalItems
+                .Select(ji => ji.Id)
+                .ToList(),
                 t.CreatedOn,
                 t.CreatedBy,
                 t.ModifiedOn,

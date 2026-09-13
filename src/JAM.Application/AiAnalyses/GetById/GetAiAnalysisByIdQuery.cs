@@ -21,6 +21,7 @@ public class GetAiAnalysisByIdQueryHandler(IApplicationDbContext context, IUserC
                 x.JournalItemId,
                 x.AiPersonaId,
                 x.Insights,
+                x.IsFavorite,
                 x.CreatedOn,
                 x.CreatedBy,
                 x.ModifiedOn,

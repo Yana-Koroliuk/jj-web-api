@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.Journals.Update;
 
-public record UpdateJournalCommand(int Id, string Name, string Color) : ICommand<int>;
+public record UpdateJournalCommand(int Id, string Name, string? Description, string Color, bool IsFavorite) : ICommand<int>;
 
 public class UpdateJournalCommandHandler(IApplicationDbContext context, IUserContext userContext) : ICommandHandler<UpdateJournalCommand, int>
 {
@@ -20,7 +20,9 @@ public class UpdateJournalCommandHandler(IApplicationDbContext context, IUserCon
         }
 
         journal.Name = request.Name;
+        journal.Description = request.Description;
         journal.Color = request.Color;
+        journal.IsFavorite = request.IsFavorite;
 
         await context.SaveChangesAsync(cancellationToken);
 

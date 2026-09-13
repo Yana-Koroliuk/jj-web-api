@@ -10,6 +10,8 @@ public class JournalConfiguration : IEntityTypeConfiguration<Journal>
     {
         builder.Property(j => j.Name).HasMaxLength(100);
 
+        builder.Property(p => p.Description).HasMaxLength(500);
+
         builder.Property(j => j.Color).HasMaxLength(7);
     }
 }

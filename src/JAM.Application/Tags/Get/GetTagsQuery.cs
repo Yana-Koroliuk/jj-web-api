@@ -19,6 +19,9 @@ public class GetTagsHandler(IApplicationDbContext context, IUserContext userCont
                 x.Id,
                 x.Name,
                 x.Color,
+                x.JournalItems
+                .Select(ji => ji.Id)
+                .ToList(),
                 x.CreatedOn,
                 x.CreatedBy,
                 x.ModifiedOn,

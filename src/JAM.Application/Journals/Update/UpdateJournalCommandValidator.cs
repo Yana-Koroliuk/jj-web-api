@@ -10,6 +10,8 @@ public class UpdateJournalCommandValidator : AbstractValidator<UpdateJournalComm
 
         RuleFor(x => x.Name).NotEmpty().Length(1, 100);
 
+        RuleFor(x => x.Description).MaximumLength(500);
+
         RuleFor(x => x.Color).NotEmpty().Length(1, 7);
     }
 }
