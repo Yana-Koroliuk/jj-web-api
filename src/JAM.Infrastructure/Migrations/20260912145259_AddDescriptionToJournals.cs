@@ -2,28 +2,27 @@
 
 #nullable disable
 
-namespace JAM.Infrastructure.Migrations
+namespace JAM.Infrastructure.Migrations;
+
+/// <inheritdoc />
+public partial class AddDescriptionToJournals : Migration
 {
     /// <inheritdoc />
-    public partial class AddDescriptionToJournals : Migration
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.AddColumn<string>(
-                name: "Description",
-                table: "Journals",
-                type: "nvarchar(500)",
-                maxLength: 500,
-                nullable: true);
-        }
+        migrationBuilder.AddColumn<string>(
+            name: "Description",
+            table: "Journals",
+            type: "nvarchar(500)",
+            maxLength: 500,
+            nullable: true);
+    }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropColumn(
-                name: "Description",
-                table: "Journals");
-        }
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "Description",
+            table: "Journals");
     }
 }
