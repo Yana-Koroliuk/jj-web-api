@@ -12,7 +12,7 @@ public class GetSubscriptionFeaturesForUserTests(CustomWebApplicationFactory fac
     [Fact]
     public async Task GetFeatures_Should_ReturnFeatures_When_UserIsAuthenticated()
     {
-        var response = await Client.GetAsync("/features");
+        var response = await Client.GetAsync("/api/users/features");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

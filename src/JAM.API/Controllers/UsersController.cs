@@ -1,20 +1,23 @@
 ﻿using JAM.Application.Abstractions.Messaging;
 using JAM.Application.DTOs;
 using JAM.Application.Subscriptions.GetFeatures;
+using JAM.Application.Users.UpdateProfile;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
 
-public class UsersController(IQueryHandler<GetSubscriptionFeaturesQuery, SubscriptionFeaturesDto> getFeaturesHandler) : ApiController
+public class UsersController(
+    ICommandHandler<UpdateUserProfileCommand> updateProfileHandler,
+    IQueryHandler<GetSubscriptionFeaturesQuery, SubscriptionFeaturesDto> getFeaturesHandler) : ApiController
 {
-    [HttpGet("me")]
-    public ActionResult<Dictionary<string, string>> GetUserClaims()
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateUserProfileCommand command, CancellationToken cancellationToken)
     {
-        var claims = User.Claims.ToDictionary(c => c.Type, c => c.Value);
-        return Ok(claims);
+        await updateProfileHandler.Handle(command, cancellationToken);
+        return NoContent();
     }
 
-    [HttpGet("/features")]
+    [HttpGet("features")]
     public async Task<IActionResult> GetFeatures(CancellationToken cancellationToken)
     {
         var result = await getFeaturesHandler.Handle(new GetSubscriptionFeaturesQuery(), cancellationToken);
