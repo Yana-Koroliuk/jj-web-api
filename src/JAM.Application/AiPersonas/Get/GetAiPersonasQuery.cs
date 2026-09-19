@@ -14,12 +14,17 @@ public class GetAiPersonasQueryHandler(IApplicationDbContext context, IUserConte
     {
         var aiPersonas = await context.AiPersonas
             .AsNoTracking()
+            .Include(x => x.AiAnalyses)
             .Where(x => x.UserId == userContext.UserId)
             .Select(x => new AiPersonaDto(
                 x.Id,
                 x.Name,
                 x.Description,
                 x.Characteristics,
+                x.Status.ToString(),
+                x.AiAnalyses
+                .Select(aa => aa.Id)
+                .ToList(),
                 x.CreatedOn,
                 x.CreatedBy,
                 x.ModifiedOn,

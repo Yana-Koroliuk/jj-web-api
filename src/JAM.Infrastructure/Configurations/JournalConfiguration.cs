@@ -13,5 +13,7 @@ public class JournalConfiguration : IEntityTypeConfiguration<Journal>
         builder.Property(p => p.Description).HasMaxLength(500);
 
         builder.Property(j => j.Color).HasMaxLength(7);
+
+        builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(20);
     }
 }

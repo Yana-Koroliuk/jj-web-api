@@ -10,6 +10,7 @@ public class Journal : AuditableEntity
     public string? Description { get; set; }
     public string Color { get; set; } = "#FFFFFF";
     public bool IsFavorite { get; set; }
+    public EntityStatus Status { get; set; } = EntityStatus.Active;
 
     public ICollection<JournalItem> JournalItems { get; set; } = [];
 }

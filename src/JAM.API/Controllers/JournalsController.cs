@@ -6,7 +6,9 @@ using JAM.Application.Journals.Delete;
 using JAM.Application.Journals.Get;
 using JAM.Application.Journals.GetById;
 using JAM.Application.Journals.Update;
+using JAM.Application.Journals.UpdateStatus;
 using JAM.Application.Tags.GetByJournalId;
+using JAM.Domain.Entities.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -18,6 +20,7 @@ public class JournalsController(
     IQueryHandler<GetJournalItemsByJournalIdQuery, List<JournalItemDto>> getJournalItemsHandler,
     IQueryHandler<GetTagsByJournalIdQuery, List<TagDto>> getTagsHandler,
     ICommandHandler<UpdateJournalCommand, int> updateHandler,
+    ICommandHandler<UpdateJournalStatusCommand, int> updateStatusHandler,
     ICommandHandler<DeleteJournalCommand> deleteHandler) : ApiController
 {
     [HttpPost]
@@ -60,6 +63,20 @@ public class JournalsController(
     {
         await updateHandler.Handle(command, cancellationToken);
         return Ok();
+    }
+
+    [HttpPut("{id}/archive")]
+    public async Task<IActionResult> Archive([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        await updateStatusHandler.Handle(new UpdateJournalStatusCommand(id, EntityStatus.Archived), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id}/restore")]
+    public async Task<IActionResult> Restore([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        await updateStatusHandler.Handle(new UpdateJournalStatusCommand(id, EntityStatus.Active), cancellationToken);
+        return NoContent();
     }
 
     [HttpDelete("{id}")]

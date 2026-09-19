@@ -24,6 +24,7 @@ public class GetJournalByIdQueryHandler(IApplicationDbContext context, IUserCont
                 x.Description,
                 x.Color,
                 x.IsFavorite,
+                x.Status.ToString(),
                 x.JournalItems
                 .Select(ji => ji.Id)
                 .ToList(),

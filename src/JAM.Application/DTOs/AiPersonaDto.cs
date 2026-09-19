@@ -5,6 +5,8 @@ public record AiPersonaDto(
     string Name,
     string Description,
     string? Characteristics,
+    string Status,
+    List<int> AiAnalysisIds,
     DateTime CreatedOn,
     string CreatedBy,
     DateTime? ModifiedOn,

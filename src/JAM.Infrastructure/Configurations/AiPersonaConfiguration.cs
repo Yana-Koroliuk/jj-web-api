@@ -13,5 +13,7 @@ public class AiPersonaConfiguration : IEntityTypeConfiguration<AiPersona>
         builder.Property(p => p.Description).HasMaxLength(500);
 
         builder.Property(p => p.Characteristics).HasMaxLength(200);
+
+        builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
     }
 }

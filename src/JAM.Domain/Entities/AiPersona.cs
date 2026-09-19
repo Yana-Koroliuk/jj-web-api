@@ -9,6 +9,7 @@ public class AiPersona : AuditableEntity
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string? Characteristics { get; set; }
+    public EntityStatus Status { get; set; } = EntityStatus.Active;
 
     public ICollection<AiAnalysis> AiAnalyses { get; set; } = [];
 }

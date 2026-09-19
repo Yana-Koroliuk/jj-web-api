@@ -6,6 +6,7 @@ public record JournalDto(
     string? Description,
     string Color,
     bool IsFavorite,
+    string Status,
     List<int> JournalItemIds,
     List<int> TagIds,
     int Streak,
