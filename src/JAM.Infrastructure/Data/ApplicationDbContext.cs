@@ -49,14 +49,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             if (entry.State is EntityState.Added)
             {
-                entry.Entity.CreatedOn = DateTime.UtcNow;
+                entry.Entity.CreatedOn = DateTimeOffset.UtcNow;
                 entry.Entity.CreatedBy = userId;
 
                 logger.LogInformation("Auditable entity added by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.CreatedOn, entry.Entity);
             }
             else if (entry.State is EntityState.Modified)
             {
-                entry.Entity.ModifiedOn = DateTime.UtcNow;
+                entry.Entity.ModifiedOn = DateTimeOffset.UtcNow;
                 entry.Entity.ModifiedBy = userId;
 
                 logger.LogInformation("Auditable entity modified by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.ModifiedOn, entry.Entity);

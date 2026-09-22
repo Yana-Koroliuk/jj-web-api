@@ -59,7 +59,7 @@ public class GetJournalByIdQueryHandler(IApplicationDbContext context, IUserCont
             .ToList();
 
         var streak = 0;
-        var currentDate = DateTime.UtcNow.Date;
+        var currentDate = DateTimeOffset.UtcNow.Date;
 
         foreach (var date in entryDates)
         {

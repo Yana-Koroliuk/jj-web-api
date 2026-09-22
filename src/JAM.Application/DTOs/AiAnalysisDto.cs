@@ -6,7 +6,7 @@ public record AiAnalysisDto(
     int AiPersonaId,
     string Insights,
     bool IsFavorite,
-    DateTime CreatedOn,
+    DateTimeOffset CreatedOn,
     string CreatedBy,
-    DateTime? ModifiedOn,
+    DateTimeOffset? ModifiedOn,
     string? ModifiedBy);

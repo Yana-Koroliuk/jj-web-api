@@ -10,7 +10,7 @@ public record JournalDto(
     List<int> JournalItemIds,
     List<int> TagIds,
     int Streak,
-    DateTime CreatedOn,
+    DateTimeOffset CreatedOn,
     string CreatedBy,
-    DateTime? ModifiedOn,
+    DateTimeOffset? ModifiedOn,
     string? ModifiedBy);

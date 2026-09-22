@@ -7,7 +7,7 @@ public record AiPersonaDto(
     string? Characteristics,
     string Status,
     List<int> AiAnalysisIds,
-    DateTime CreatedOn,
+    DateTimeOffset CreatedOn,
     string CreatedBy,
-    DateTime? ModifiedOn,
+    DateTimeOffset? ModifiedOn,
     string? ModifiedBy);
