@@ -64,6 +64,7 @@ public class CreateAiAnalysisCommandHandler(IApplicationDbContext context, IChat
             AiPersonaId = request.AiPersonaId,
             UserId = userContext.UserId,
             Insights = sb.ToString(),
+            Snapshot = journalItem.ContentPlain,
             IsFavorite = request.IsFavorite,
         };
 
