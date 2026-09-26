@@ -1,6 +1,8 @@
 ﻿using FluentAssertions;
 using JAM.Application.AiAnalyses.Create;
-using JAM.Domain.Entities;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -36,7 +38,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             Name = "Test Persona",
             Description = "Description for Test Persona",
             Characteristics = "Analytical, Creative",
-            UserId = Guid.Parse(TestConstants.TestUserId)
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot"
         };
 
         await DbContext.JournalItems.AddAsync(journalItem);
@@ -100,7 +103,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             Name = "Test Persona",
             Description = "Description for Test Persona",
             Characteristics = "Analytical, Creative",
-            UserId = Guid.Parse(TestConstants.TestUserId)
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot"
         };
 
         await DbContext.AiPersonas.AddAsync(aiPersona);
@@ -126,7 +130,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             Name = "Test Persona",
             Description = "Description for Test Persona",
             Characteristics = "Analytical, Creative",
-            UserId = Guid.Parse(TestConstants.TestUserId)
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot"
         };
 
         await DbContext.AiPersonas.AddAsync(aiPersona);
@@ -170,7 +175,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             Name = "Test Persona",
             Description = "Description for Test Persona",
             Characteristics = "Analytical, Creative",
-            UserId = Guid.Parse(TestConstants.TestUserId)
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot"
         };
 
         await DbContext.AiPersonas.AddAsync(aiPersona);
@@ -247,7 +253,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var aiPersona = new AiPersona
         {
             Name = "",
-            UserId = Guid.Parse(TestConstants.TestUserId)
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot"
         };
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
@@ -289,7 +296,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         {
             Name = "Test Persona",
             Description = "",
-            UserId = Guid.Parse(TestConstants.TestUserId)
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot"
         };
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();

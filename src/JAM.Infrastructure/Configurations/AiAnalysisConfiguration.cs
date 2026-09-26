@@ -1,4 +1,4 @@
-﻿using JAM.Domain.Entities;
+﻿using JAM.Domain.AiAnalyses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

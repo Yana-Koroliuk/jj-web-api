@@ -1,6 +1,9 @@
 ﻿using FluentAssertions;
 using JAM.Application.DTOs;
-using JAM.Domain.Entities;
+using JAM.Domain.AiAnalyses;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using System.Net;
@@ -30,8 +33,10 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
 
         var aiPersonas = new List<AiPersona>
         {
-            new() { Name = "Test Persona 1", Description = "Description 1", Characteristics = "Analytical", UserId = Guid.Parse(TestConstants.TestUserId) },
-            new() { Name = "Test Persona 2", Description = "Description 2", Characteristics = "Creative", UserId = Guid.Parse(TestConstants.TestUserId) }
+            new() { Name = "Test Persona 1", Description = "Description 1", Characteristics = "Analytical", UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot" },
+            new() { Name = "Test Persona 2", Description = "Description 2", Characteristics = "Creative", UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot" }
         };
 
         await DbContext.JournalItems.AddRangeAsync(journalItems);
@@ -89,8 +94,10 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
 
         var aiPersonas = new List<AiPersona>
         {
-            new() { Name = "Test Persona 1", Description = "Description 1", Characteristics = "Analytical", UserId = Guid.Parse(TestConstants.TestUserId) },
-            new() { Name = "Test Persona 2", Description = "Description 2", Characteristics = "Creative", UserId = Guid.Empty }
+            new() { Name = "Test Persona 1", Description = "Description 1", Characteristics = "Analytical", UserId = Guid.Parse(TestConstants.TestUserId),
+            AvatarSource = "icon:Bot" },
+            new() { Name = "Test Persona 2", Description = "Description 2", Characteristics = "Creative", UserId = Guid.Empty,
+            AvatarSource = "icon:Bot" }
         };
 
         await DbContext.JournalItems.AddRangeAsync(journalItems);

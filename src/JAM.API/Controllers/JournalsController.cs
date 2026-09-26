@@ -8,7 +8,7 @@ using JAM.Application.Journals.GetById;
 using JAM.Application.Journals.Update;
 using JAM.Application.Journals.UpdateStatus;
 using JAM.Application.Tags.GetByJournalId;
-using JAM.Domain.Entities.Abstractions;
+using JAM.Domain.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;

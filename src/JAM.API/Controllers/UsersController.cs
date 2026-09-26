@@ -1,6 +1,6 @@
 ﻿using JAM.Application.Abstractions.Messaging;
 using JAM.Application.DTOs;
-using JAM.Application.Subscriptions.GetFeatures;
+using JAM.Application.Stripe.GetFeatures;
 using JAM.Application.Users.UpdateProfile;
 using Microsoft.AspNetCore.Mvc;
 

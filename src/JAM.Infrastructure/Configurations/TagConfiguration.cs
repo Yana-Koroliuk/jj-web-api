@@ -1,4 +1,4 @@
-﻿using JAM.Domain.Entities;
+﻿using JAM.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

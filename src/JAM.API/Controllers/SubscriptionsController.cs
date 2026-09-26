@@ -1,8 +1,8 @@
 ﻿using JAM.Application.Abstractions.Messaging;
 using JAM.Application.DTOs;
-using JAM.Application.Subscriptions.Create;
-using JAM.Application.Subscriptions.Get;
-using JAM.Application.Subscriptions.GetPlans;
+using JAM.Application.Stripe.CreateSession;
+using JAM.Application.Stripe.GetPlans;
+using JAM.Application.Stripe.GetSubscriptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;

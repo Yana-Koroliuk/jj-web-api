@@ -1,5 +1,5 @@
 ﻿using JAM.Application.Abstractions.Messaging;
-using JAM.Application.Webhooks.Stripe;
+using JAM.Application.Stripe.Webhooks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

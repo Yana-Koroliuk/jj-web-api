@@ -1,6 +1,11 @@
 ﻿using JAM.Application.Abstractions.Data;
-using JAM.Domain.Entities;
-using JAM.Domain.Entities.Abstractions;
+using JAM.Domain.Abstractions;
+using JAM.Domain.AiAnalyses;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
+using JAM.Domain.Stripe;
+using JAM.Domain.Tags;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,7 +22,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();
     public DbSet<StripeMapping> StripeMappings => Set<StripeMapping>();
-    public DbSet<Feature> Features => Set<Feature>();
+    public DbSet<StripeFeature> Features => Set<StripeFeature>();
     public DbSet<Tag> Tags => Set<Tag>();
 
     protected override void OnModelCreating(ModelBuilder builder)

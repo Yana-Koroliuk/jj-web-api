@@ -2,7 +2,7 @@
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
-using JAM.Domain.Entities.Abstractions;
+using JAM.Domain.Abstractions;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.AiPersonas.UpdateStatus;

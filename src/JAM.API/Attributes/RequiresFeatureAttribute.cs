@@ -1,7 +1,7 @@
 ﻿using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.DTOs;
-using JAM.Application.Subscriptions.GetFeatures;
+using JAM.Application.Stripe.GetFeatures;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 

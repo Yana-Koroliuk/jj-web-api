@@ -22,6 +22,10 @@ public class GetAiPersonaByIdQueryHandler(IApplicationDbContext context, IUserCo
                 x.Name,
                 x.Description,
                 x.Characteristics,
+                x.AvatarSource,
+                x.AdoptionCount,
+                x.Type.ToString(),
+                x.Visibility.ToString(),
                 x.Status.ToString(),
                 x.AiAnalyses
                 .Select(aa => aa.Id)

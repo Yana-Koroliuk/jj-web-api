@@ -1,13 +1,16 @@
-﻿using JAM.Application.Abstractions.Messaging;
+﻿using JAM.Application.Abstractions.Common;
+using JAM.Application.Abstractions.Messaging;
 using JAM.Application.AiAnalyses.GetByAiPersonaId;
 using JAM.Application.AiPersonas.Create;
 using JAM.Application.AiPersonas.Delete;
 using JAM.Application.AiPersonas.Get;
 using JAM.Application.AiPersonas.GetById;
+using JAM.Application.AiPersonas.GetPublic;
+using JAM.Application.AiPersonas.RegisterAdoption;
 using JAM.Application.AiPersonas.Update;
 using JAM.Application.AiPersonas.UpdateStatus;
 using JAM.Application.DTOs;
-using JAM.Domain.Entities.Abstractions;
+using JAM.Domain.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -16,9 +19,11 @@ public class AiPersonasController(
     ICommandHandler<CreateAiPersonaCommand, int> createHandler,
     IQueryHandler<GetAiPersonasQuery, List<AiPersonaDto>> getAllHandler,
     IQueryHandler<GetAiPersonaByIdQuery, AiPersonaDto> getByIdHandler,
+    IQueryHandler<GetPublicAiPersonasQuery, PagedResult<AiPersonaDto>> getPublicHandler,
     IQueryHandler<GetAiAnalysesByAiPersonaIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
     ICommandHandler<UpdateAiPersonaCommand, int> updateHandler,
     ICommandHandler<UpdateAiPersonaStatusCommand, int> updateStatusHandler,
+    ICommandHandler<RegisterAiPersonaAdoptionCommand, int> registerAdoptionHandler,
     ICommandHandler<DeleteAiPersonaCommand> deleteHandler) : ApiController
 {
     [HttpPost]
@@ -42,6 +47,14 @@ public class AiPersonasController(
         return Ok(result);
     }
 
+    [HttpGet("public")]
+    public async Task<IActionResult> GetPublic([FromQuery] int page, [FromQuery] int pageSize, [FromQuery] string? query, [FromQuery] string? type,
+        [FromQuery] string? sort, [FromQuery] string? order, CancellationToken cancellationToken)
+    {
+        var result = await getPublicHandler.Handle(new GetPublicAiPersonasQuery(page, pageSize, query, type, sort, order), cancellationToken);
+        return Ok(result);
+    }
+
     [HttpGet("{id}/ai-analyses")]
     public async Task<IActionResult> GetAiAnalyses([FromRoute] int id, CancellationToken cancellationToken)
     {
@@ -53,6 +66,13 @@ public class AiPersonasController(
     public async Task<IActionResult> Update([FromBody] UpdateAiPersonaCommand command, CancellationToken cancellationToken)
     {
         var result = await updateHandler.Handle(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("{id}/register-adoption")]
+    public async Task<IActionResult> RegisterAdoption([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await registerAdoptionHandler.Handle(new RegisterAiPersonaAdoptionCommand(id), cancellationToken);
         return Ok(result);
     }
 

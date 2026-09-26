@@ -3,7 +3,7 @@ using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
-using JAM.Domain.Entities;
+using JAM.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.JournalItems.Update;

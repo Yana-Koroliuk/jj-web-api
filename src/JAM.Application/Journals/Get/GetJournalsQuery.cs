@@ -2,7 +2,7 @@
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.DTOs;
-using JAM.Domain.Entities;
+using JAM.Domain.JournalItems;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.Journals.Get;
