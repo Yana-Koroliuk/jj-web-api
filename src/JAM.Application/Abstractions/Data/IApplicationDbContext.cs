@@ -1,4 +1,9 @@
-﻿using JAM.Domain.Entities;
+﻿using JAM.Domain.AiAnalyses;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
+using JAM.Domain.Stripe;
+using JAM.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.Abstractions.Data;
@@ -10,7 +15,7 @@ public interface IApplicationDbContext
     DbSet<Journal> Journals { get; }
     DbSet<JournalItem> JournalItems { get; }
     DbSet<StripeMapping> StripeMappings { get; }
-    DbSet<Feature> Features { get; }
+    DbSet<StripeFeature> Features { get; }
     DbSet<Tag> Tags { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

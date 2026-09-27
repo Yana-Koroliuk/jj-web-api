@@ -1,5 +1,5 @@
 ﻿using FluentAssertions;
-using JAM.Domain.Entities;
+using JAM.Domain.Tags;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

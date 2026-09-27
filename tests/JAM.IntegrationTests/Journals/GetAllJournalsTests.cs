@@ -1,6 +1,6 @@
 ﻿using FluentAssertions;
 using JAM.Application.DTOs;
-using JAM.Domain.Entities;
+using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using System.Net;

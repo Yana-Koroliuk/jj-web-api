@@ -1,4 +1,4 @@
-﻿using JAM.Domain.Entities;
+﻿using JAM.Domain.AiAnalyses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -9,6 +9,8 @@ public class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnalysis>
     public void Configure(EntityTypeBuilder<AiAnalysis> builder)
     {
         builder.Property(p => p.Insights).HasMaxLength(5000);
+
+        builder.Property(p => p.Snapshot).HasMaxLength(5000);
 
         builder.HasOne(p => p.JournalItem)
             .WithMany(j => j.AiAnalyses)

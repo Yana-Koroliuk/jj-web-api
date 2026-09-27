@@ -1,6 +1,9 @@
 ﻿using FluentAssertions;
 using JAM.Application.DTOs;
-using JAM.Domain.Entities;
+using JAM.Domain.AiAnalyses;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -34,7 +37,8 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
             Name = "Test Persona",
             Description = "Description for Test Persona",
             Characteristics = "Analytical, Creative",
-            UserId = journal.UserId
+            UserId = journal.UserId,
+            AvatarSource = "icon:Bot"
         };
 
         await DbContext.JournalItems.AddAsync(journalItem);
@@ -102,7 +106,8 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
             Name = "Test Persona",
             Description = "Description for Test Persona",
             Characteristics = "Analytical, Creative",
-            UserId = Guid.Empty
+            UserId = Guid.Empty,
+            AvatarSource = "icon:Bot"
         };
 
         await DbContext.JournalItems.AddAsync(journalItem);

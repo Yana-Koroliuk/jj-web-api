@@ -5,7 +5,7 @@ public record TagDto(
     string Name,
     string Color,
     List<int> JournalItemIds,
-    DateTime CreatedOn,
+    DateTimeOffset CreatedOn,
     string CreatedBy,
-    DateTime? ModifiedOn,
+    DateTimeOffset? ModifiedOn,
     string? ModifiedBy);

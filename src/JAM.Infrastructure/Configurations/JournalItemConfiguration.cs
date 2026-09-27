@@ -1,4 +1,4 @@
-﻿using JAM.Domain.Entities;
+﻿using JAM.Domain.JournalItems;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

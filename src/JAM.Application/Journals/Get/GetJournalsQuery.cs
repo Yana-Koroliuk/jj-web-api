@@ -2,7 +2,7 @@
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.DTOs;
-using JAM.Domain.Entities;
+using JAM.Domain.JournalItems;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.Journals.Get;
@@ -23,6 +23,7 @@ public class GetJournalsQueryHandler(IApplicationDbContext context, IUserContext
                 x.Description,
                 x.Color,
                 x.IsFavorite,
+                x.Status.ToString(),
                 x.JournalItems
                 .Select(ji => ji.Id)
                 .ToList(),
@@ -52,7 +53,7 @@ public class GetJournalsQueryHandler(IApplicationDbContext context, IUserContext
             .ToList();
 
         var streak = 0;
-        var currentDate = DateTime.UtcNow.Date;
+        var currentDate = DateTimeOffset.UtcNow.Date;
 
         foreach (var date in entryDates)
         {

@@ -1,6 +1,8 @@
 ﻿using FluentAssertions;
 using JAM.Application.JournalItems.Update;
-using JAM.Domain.Entities;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
+using JAM.Domain.Tags;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

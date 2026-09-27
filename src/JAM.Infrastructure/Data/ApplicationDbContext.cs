@@ -1,6 +1,11 @@
 ﻿using JAM.Application.Abstractions.Data;
-using JAM.Domain.Entities;
-using JAM.Domain.Entities.Abstractions;
+using JAM.Domain.Abstractions;
+using JAM.Domain.AiAnalyses;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
+using JAM.Domain.Journals;
+using JAM.Domain.Stripe;
+using JAM.Domain.Tags;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,7 +22,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();
     public DbSet<StripeMapping> StripeMappings => Set<StripeMapping>();
-    public DbSet<Feature> Features => Set<Feature>();
+    public DbSet<StripeFeature> Features => Set<StripeFeature>();
     public DbSet<Tag> Tags => Set<Tag>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -49,14 +54,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             if (entry.State is EntityState.Added)
             {
-                entry.Entity.CreatedOn = DateTime.UtcNow;
+                entry.Entity.CreatedOn = DateTimeOffset.UtcNow;
                 entry.Entity.CreatedBy = userId;
 
                 logger.LogInformation("Auditable entity added by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.CreatedOn, entry.Entity);
             }
             else if (entry.State is EntityState.Modified)
             {
-                entry.Entity.ModifiedOn = DateTime.UtcNow;
+                entry.Entity.ModifiedOn = DateTimeOffset.UtcNow;
                 entry.Entity.ModifiedBy = userId;
 
                 logger.LogInformation("Auditable entity modified by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.ModifiedOn, entry.Entity);

@@ -3,7 +3,9 @@ using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
-using JAM.Domain.Entities;
+using JAM.Domain.AiAnalyses;
+using JAM.Domain.AiPersonas;
+using JAM.Domain.JournalItems;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using System.Text;
@@ -64,6 +66,7 @@ public class CreateAiAnalysisCommandHandler(IApplicationDbContext context, IChat
             AiPersonaId = request.AiPersonaId,
             UserId = userContext.UserId,
             Insights = sb.ToString(),
+            Snapshot = journalItem.ContentPlain,
             IsFavorite = request.IsFavorite,
         };
 
