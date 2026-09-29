@@ -19,13 +19,13 @@ public record GetPublicAiPersonasQuery(
 
 public class GetPublicAiPersonasQueryHandler(IApplicationDbContext context) : IQueryHandler<GetPublicAiPersonasQuery, PagedResult<AiPersonaDto>>
 {
-    public async Task<PagedResult<AiPersonaDto>> Handle(GetPublicAiPersonasQuery request, CancellationToken ct)
+    public async Task<PagedResult<AiPersonaDto>> Handle(GetPublicAiPersonasQuery request, CancellationToken cancellationToken)
     {
         var page = request.Page <= 0 ? 1 : request.Page;
         var size = request.PageSize <= 0 ? 8 : Math.Min(request.PageSize, 100);
 
-        var sort = Enum.TryParse<AiPersonaSortBy>(request.Sort ?? "Popular", true, out var sortEnum) ? sortEnum : AiPersonaSortBy.Popularity;
-        var order = Enum.TryParse<AiPersonaSortOrder>(request.Order ?? "Desc", true, out var orderEnum) ? orderEnum : AiPersonaSortOrder.Desc;
+        var sort = Enum.TryParse<AiPersonaSortBy>(request.Sort, true, out var sortEnum) ? sortEnum : AiPersonaSortBy.Popularity;
+        var order = Enum.TryParse<AiPersonaSortOrder>(request.Order, true, out var orderEnum) ? orderEnum : AiPersonaSortOrder.Desc;
         var desc = order == AiPersonaSortOrder.Desc;
 
         var q = context.AiPersonas
@@ -49,7 +49,7 @@ public class GetPublicAiPersonasQueryHandler(IApplicationDbContext context) : IQ
             q = q.Where(p => p.Type == typeEnum);
         }
 
-        var total = await q.CountAsync(ct);
+        var total = await q.CountAsync(cancellationToken);
 
         q = sort switch
         {
@@ -91,7 +91,7 @@ public class GetPublicAiPersonasQueryHandler(IApplicationDbContext context) : IQ
                 x.ModifiedOn,
                 x.ModifiedBy
             ))
-            .ToListAsync(ct);
+            .ToListAsync(cancellationToken);
 
         return new PagedResult<AiPersonaDto>(items, page, size, total);
     }
