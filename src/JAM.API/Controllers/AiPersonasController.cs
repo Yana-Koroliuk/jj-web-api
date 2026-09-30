@@ -1,12 +1,12 @@
 ﻿using JAM.Application.Abstractions.Common;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.AiAnalyses.GetByAiPersonaId;
+using JAM.Application.AiPersonas.Adopt;
 using JAM.Application.AiPersonas.Create;
 using JAM.Application.AiPersonas.Delete;
 using JAM.Application.AiPersonas.Get;
 using JAM.Application.AiPersonas.GetById;
 using JAM.Application.AiPersonas.GetPublic;
-using JAM.Application.AiPersonas.RegisterAdoption;
 using JAM.Application.AiPersonas.Update;
 using JAM.Application.AiPersonas.UpdateStatus;
 using JAM.Application.DTOs;
@@ -23,7 +23,7 @@ public class AiPersonasController(
     IQueryHandler<GetAiAnalysesByAiPersonaIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
     ICommandHandler<UpdateAiPersonaCommand, int> updateHandler,
     ICommandHandler<UpdateAiPersonaStatusCommand, int> updateStatusHandler,
-    ICommandHandler<RegisterAiPersonaAdoptionCommand, int> registerAdoptionHandler,
+    ICommandHandler<AdoptAiPersonaCommand, int> adoptHandler,
     ICommandHandler<DeleteAiPersonaCommand> deleteHandler) : ApiController
 {
     [HttpPost]
@@ -34,9 +34,9 @@ public class AiPersonasController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] string? visibility, [FromQuery] string? status, CancellationToken cancellationToken)
     {
-        var result = await getAllHandler.Handle(new GetAiPersonasQuery(), cancellationToken);
+        var result = await getAllHandler.Handle(new GetAiPersonasQuery(visibility, status), cancellationToken);
         return Ok(result);
     }
 
@@ -69,10 +69,10 @@ public class AiPersonasController(
         return Ok(result);
     }
 
-    [HttpPost("{id}/register-adoption")]
-    public async Task<IActionResult> RegisterAdoption([FromRoute] int id, CancellationToken cancellationToken)
+    [HttpPost("{id}/adopt")]
+    public async Task<IActionResult> Adopt([FromRoute] int id, CancellationToken cancellationToken)
     {
-        var result = await registerAdoptionHandler.Handle(new RegisterAiPersonaAdoptionCommand(id), cancellationToken);
+        var result = await adoptHandler.Handle(new AdoptAiPersonaCommand(id), cancellationToken);
         return Ok(result);
     }
 
