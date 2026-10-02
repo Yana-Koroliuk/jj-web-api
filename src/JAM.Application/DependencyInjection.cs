@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using JAM.Application.Abstractions.Behaviors;
 using JAM.Application.Abstractions.Messaging;
+using JAM.Application.Abstractions.Quotas;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
@@ -26,9 +27,18 @@ public static class DependencyInjection
                 .AsImplementedInterfaces()
             .WithScopedLifetime());
 
+        services.Scan(scan => scan
+            .FromAssemblies(executingAssembly)
+            .AddClasses(classes => classes.AssignableTo(typeof(IQuotasValidator<>)), publicOnly: false)
+                .AsImplementedInterfaces()
+                .WithScopedLifetime());
+
         services.Decorate(typeof(IQueryHandler<,>), typeof(ValidationDecorator.QueryHandler<,>));
         services.Decorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.CommandHandler<,>));
         services.Decorate(typeof(ICommandHandler<>), typeof(ValidationDecorator.CommandBaseHandler<>));
+
+        services.Decorate(typeof(ICommandHandler<,>), typeof(QuotasDecorator.CommandHandler<,>));
+        services.Decorate(typeof(ICommandHandler<>), typeof(QuotasDecorator.CommandBaseHandler<>));
 
         services.Decorate(typeof(IQueryHandler<,>), typeof(LoggingDecorator.QueryHandler<,>));
         services.Decorate(typeof(ICommandHandler<,>), typeof(LoggingDecorator.CommandHandler<,>));

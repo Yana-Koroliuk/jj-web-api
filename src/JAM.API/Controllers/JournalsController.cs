@@ -1,4 +1,5 @@
-﻿using JAM.Application.Abstractions.Messaging;
+﻿using JAM.API.Attributes;
+using JAM.Application.Abstractions.Messaging;
 using JAM.Application.DTOs;
 using JAM.Application.JournalItems.GetByJournalId;
 using JAM.Application.Journals.Create;
@@ -9,6 +10,7 @@ using JAM.Application.Journals.Update;
 using JAM.Application.Journals.UpdateStatus;
 using JAM.Application.Tags.GetByJournalId;
 using JAM.Domain.Abstractions;
+using JAM.Domain.Abstractions.Constants;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -65,6 +67,7 @@ public class JournalsController(
         return Ok();
     }
 
+    [RequiresFeature(FeatureFlags.ProFeature)]
     [HttpPut("{id}/archive")]
     public async Task<IActionResult> Archive([FromRoute] int id, CancellationToken cancellationToken)
     {

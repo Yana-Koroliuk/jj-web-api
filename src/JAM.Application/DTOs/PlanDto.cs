@@ -2,8 +2,11 @@
 
 public record PlanDto(
     string PriceId,
-    string Name,
-    string Description,
-    long Amount,
+    string LookupKey,
+    string Nickname,
+    string ProductName,
+    string? ProductDescription,
+    long AmountMinor,
     string Currency,
-    string Interval);
+    string Interval,
+    long IntervalCount);

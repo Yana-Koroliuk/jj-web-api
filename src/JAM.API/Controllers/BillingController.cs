@@ -2,14 +2,12 @@
 using JAM.Application.DTOs;
 using JAM.Application.Stripe.CreateSession;
 using JAM.Application.Stripe.GetPlans;
-using JAM.Application.Stripe.GetSubscriptions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
 
-public class SubscriptionsController(
+public class BillingController(
     IQueryHandler<GetAvailablePlansQuery, List<PlanDto>> getPlansHandler,
-    IQueryHandler<GetSubscriptionsQuery, List<SubscriptionDto>> getAllHandler,
     ICommandHandler<CreateCheckoutSessionCommand, SessionDto> createCheckoutSessionHandler,
     ICommandHandler<CreateCustomerPortalSessionCommand, SessionDto> createCustomerPortalSessionHandler) : ApiController
 {
@@ -20,21 +18,14 @@ public class SubscriptionsController(
         return Ok(result);
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
-    {
-        var result = await getAllHandler.Handle(new GetSubscriptionsQuery(), cancellationToken);
-        return Ok(result);
-    }
-
-    [HttpPost("create-checkout-session")]
+    [HttpPost("checkout-session")]
     public async Task<IActionResult> CreateCheckoutSession([FromBody] CreateCheckoutSessionCommand command, CancellationToken cancellationToken)
     {
         var result = await createCheckoutSessionHandler.Handle(command, cancellationToken);
         return Ok(result);
     }
 
-    [HttpPost("create-customer-portal-session")]
+    [HttpPost("customer-portal-session")]
     public async Task<IActionResult> CreateCustomerPortalSession([FromBody] CreateCustomerPortalSessionCommand command, CancellationToken cancellationToken)
     {
         var result = await createCustomerPortalSessionHandler.Handle(command, cancellationToken);

@@ -17,10 +17,6 @@ public class UpdateAiPersonaCommandValidator : AbstractValidator<UpdateAiPersona
 
         RuleFor(x => x.AvatarSource).NotEmpty().MaximumLength(1024);
 
-        RuleFor(x => x.Type)
-            .NotEmpty()
-            .IsEnumName(typeof(AiPersonaType), caseSensitive: false);
-
         RuleFor(x => x.Visibility)
             .NotEmpty()
             .IsEnumName(typeof(AiPersonaVisibility), caseSensitive: false);
