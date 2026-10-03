@@ -19,7 +19,23 @@ public class GetAvailablePlansQueryHandler(PriceService priceService) : IQueryHa
 
         var prices = await priceService.ListAsync(options, null, cancellationToken);
 
-        var plans = prices.Select(p => new PlanDto(p.Id, p.Product.Name, p.Product.Description, p.UnitAmount ?? 0, p.Currency, p.Recurring.Interval)).ToList();
+        var plans = prices.Select(p =>
+        {
+            var product = p.Product;
+
+            return new PlanDto(
+                PriceId: p.Id,
+                LookupKey: p.LookupKey,
+                Nickname: p.Nickname,
+                ProductName: product.Name,
+                ProductDescription: product.Description,
+                AmountMinor: p.UnitAmount ?? 0,
+                Currency: p.Currency,
+                Interval: p.Recurring.Interval,
+                IntervalCount: p.Recurring.IntervalCount
+            );
+        })
+        .ToList();
 
         return plans;
     }

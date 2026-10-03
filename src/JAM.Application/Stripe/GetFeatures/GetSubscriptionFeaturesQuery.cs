@@ -24,6 +24,7 @@ public class GetSubscriptionFeaturesQueryHandler(IUserContext userContext, IAppl
         var features = stripeMapping.Features.OrderBy(f => f.Name)
             .Select(f => f.Name)
             .ToList();
+
         return new SubscriptionFeaturesDto(stripeMapping.CustomerId, features);
     }
 }

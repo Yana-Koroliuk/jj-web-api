@@ -19,7 +19,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessExceptionAsync },
             { typeof(NotFoundException), HandleNotFoundExceptionAsync },
             { typeof(BadRequestException), HandleBadRequestExceptionAsync },
-            { typeof(ConflictException), HandleConflictExceptionAsync }
+            { typeof(ConflictException), HandleConflictExceptionAsync },
+            { typeof(QuotasValidationException), HandleQuotasValidationExceptionAsync }
         };
     }
 
@@ -37,6 +38,23 @@ public class GlobalExceptionHandler : IExceptionHandler
         await HandleGenericExceptionAsync(httpContext, exception, cancellationToken);
 
         return true;
+    }
+
+    private async Task HandleQuotasValidationExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
+    {
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Quota Exceeded",
+            Detail = "Your current plan limits have been reached.",
+            Extensions = new Dictionary<string, object?>
+            {
+                { "error", "QUOTA_EXCEEDED" },
+                { "messages", ex.Message}
+            }
+        };
+
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
     }
 
     private async Task HandleConflictExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)

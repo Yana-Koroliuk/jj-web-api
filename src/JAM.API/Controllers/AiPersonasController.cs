@@ -1,4 +1,5 @@
-﻿using JAM.Application.Abstractions.Common;
+﻿using JAM.API.Attributes;
+using JAM.Application.Abstractions.Common;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.AiAnalyses.GetByAiPersonaId;
 using JAM.Application.AiPersonas.Adopt;
@@ -11,6 +12,7 @@ using JAM.Application.AiPersonas.Update;
 using JAM.Application.AiPersonas.UpdateStatus;
 using JAM.Application.DTOs;
 using JAM.Domain.Abstractions;
+using JAM.Domain.Abstractions.Constants;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -76,6 +78,7 @@ public class AiPersonasController(
         return Ok(result);
     }
 
+    [RequiresFeature(FeatureFlags.ProFeature)]
     [HttpPut("{id}/archive")]
     public async Task<IActionResult> Archive([FromRoute] int id, CancellationToken cancellationToken)
     {
