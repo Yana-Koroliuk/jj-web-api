@@ -34,7 +34,7 @@ public sealed class CreateAiPersonaQuotasValidator(IApplicationDbContext context
 
         if (totalUsed >= mentorsTotalMax)
         {
-            errors.Add("Free plan allows up to 3 mentors.");
+            errors.Add($"Free plan allows up to {mentorsTotalMax} mentors.");
         }
 
         if (Enum.TryParse<AiPersonaType>(command.Type, ignoreCase: true, out var personaType) && personaType == AiPersonaType.Custom)
@@ -45,7 +45,7 @@ public sealed class CreateAiPersonaQuotasValidator(IApplicationDbContext context
 
             if (customUsed >= mentorsCustomMax)
             {
-                errors.Add("Free plan allows 1 custom mentor.");
+                errors.Add($"Free plan allows up to {mentorsCustomMax} custom mentors.");
             }
         }
 
