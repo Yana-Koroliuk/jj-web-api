@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.AiPersonas.Update;
 
-public record UpdateAiPersonaCommand(int Id, string Name, string Description, string? Characteristics, string AvatarSource, string Visibility) : ICommand<int>;
+public record UpdateAiPersonaCommand(int Id, string Name, string Description, string? Characteristics, string AvatarSource) : ICommand<int>;
 
 public class UpdateAiPersonaCommandHandler(IApplicationDbContext context, IUserContext userContext) : ICommandHandler<UpdateAiPersonaCommand, int>
 {
@@ -24,7 +24,7 @@ public class UpdateAiPersonaCommandHandler(IApplicationDbContext context, IUserC
         aiPersona.Description = request.Description;
         aiPersona.Characteristics = request.Characteristics;
         aiPersona.AvatarSource = request.AvatarSource;
-        aiPersona.Visibility = Enum.Parse<AiPersonaVisibility>(request.Visibility, ignoreCase: true);
+        aiPersona.Visibility = AiPersonaVisibility.Private;
 
         await context.SaveChangesAsync(cancellationToken);
 

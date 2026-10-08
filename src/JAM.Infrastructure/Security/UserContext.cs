@@ -1,4 +1,4 @@
-﻿using JAM.Application.Abstractions.Security;
+using JAM.Application.Abstractions.Security;
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 
@@ -13,7 +13,9 @@ internal sealed class UserContext(IHttpContextAccessor httpContextAccessor) : IU
             var userId = httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier)
                 ?? throw new UnauthorizedAccessException("User context is unavailable.");
 
-            return Guid.TryParse(userId, out var parsedUserId) ? parsedUserId : throw new UnauthorizedAccessException("User id is unavailable.");
+            return Guid.TryParse(userId, out var parsedUserId)
+                ? parsedUserId
+                : throw new UnauthorizedAccessException("User id is unavailable.");
         }
     }
 
