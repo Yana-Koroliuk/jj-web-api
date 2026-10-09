@@ -152,6 +152,7 @@ internal static class ServiceCollectionExtensions
                 ValidateAudience = authenticationSettings.GetValue<bool>("ValidateAudience"),
                 ValidateIssuer = authenticationSettings.GetValue<bool>("ValidateIssuer"),
                 ValidateLifetime = authenticationSettings.GetValue<bool>("ValidateLifetime"),
+                RoleClaimType = authenticationSettings.GetValue<string>("RoleClaimType"),
             };
         });
 

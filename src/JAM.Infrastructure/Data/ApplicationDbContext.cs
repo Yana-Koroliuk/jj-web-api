@@ -55,9 +55,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             if (entry.State is EntityState.Added)
             {
                 entry.Entity.CreatedOn = DateTimeOffset.UtcNow;
-                entry.Entity.CreatedBy = userId;
+                if (string.IsNullOrWhiteSpace(entry.Entity.CreatedBy))
+                {
+                    entry.Entity.CreatedBy = userId;
+                }
 
-                logger.LogInformation("Auditable entity added by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.CreatedOn, entry.Entity);
+                logger.LogInformation("Auditable entity added by {UserId} at {Time}: {@Entity}.", entry.Entity.CreatedBy, entry.Entity.CreatedOn, entry.Entity);
             }
             else if (entry.State is EntityState.Modified)
             {

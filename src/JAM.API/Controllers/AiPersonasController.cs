@@ -4,6 +4,7 @@ using JAM.Application.Abstractions.Messaging;
 using JAM.Application.AiAnalyses.GetByAiPersonaId;
 using JAM.Application.AiPersonas.Adopt;
 using JAM.Application.AiPersonas.Create;
+using JAM.Application.AiPersonas.CreatePublic;
 using JAM.Application.AiPersonas.Delete;
 using JAM.Application.AiPersonas.Get;
 using JAM.Application.AiPersonas.GetById;
@@ -13,12 +14,14 @@ using JAM.Application.AiPersonas.UpdateStatus;
 using JAM.Application.DTOs;
 using JAM.Domain.Abstractions;
 using JAM.Domain.Abstractions.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
 
 public class AiPersonasController(
     ICommandHandler<CreateAiPersonaCommand, int> createHandler,
+    ICommandHandler<CreatePublicAiPersonaCommand, int> createPublicHandler,
     IQueryHandler<GetAiPersonasQuery, List<AiPersonaDto>> getAllHandler,
     IQueryHandler<GetAiPersonaByIdQuery, AiPersonaDto> getByIdHandler,
     IQueryHandler<GetPublicAiPersonasQuery, PagedResult<AiPersonaDto>> getPublicHandler,
@@ -32,6 +35,14 @@ public class AiPersonasController(
     public async Task<IActionResult> Create([FromBody] CreateAiPersonaCommand command, CancellationToken cancellationToken)
     {
         var result = await createHandler.Handle(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Roles = "admin")]
+    [HttpPost("public")]
+    public async Task<IActionResult> CreatePublic([FromBody] CreatePublicAiPersonaCommand command, CancellationToken cancellationToken)
+    {
+        var result = await createPublicHandler.Handle(command, cancellationToken);
         return Ok(result);
     }
 
