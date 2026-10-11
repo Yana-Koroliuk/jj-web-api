@@ -1,10 +1,17 @@
-﻿using JAM.Infrastructure.Data;
+﻿using JAM.Application.Abstractions.Identity;
+using JAM.Application.Abstractions.Messaging;
+using JAM.Application.DTOs;
+using JAM.Application.Stripe.CreateSession;
+using JAM.Application.Stripe.GetPlans;
+using JAM.Application.Stripe.Webhooks;
+using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Respawn;
@@ -19,6 +26,14 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.ConfigureAppConfiguration((_, configurationBuilder) =>
+        {
+            configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Stripe:WebhookSecret"] = TestConstants.TestStripeWebhookSecret
+            });
+        });
+
         builder.ConfigureServices(services =>
         {
             services.RemoveAll(typeof(DbContextOptions<ApplicationDbContext>));
@@ -40,6 +55,21 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
 
             services.RemoveAll(typeof(IChatClient));
             services.AddSingleton<IChatClient, FakeChatClient>();
+
+            services.RemoveAll(typeof(IIdentityProvider));
+            services.AddScoped<IIdentityProvider, FakeIdentityProvider>();
+
+            services.RemoveAll(typeof(IQueryHandler<GetAvailablePlansQuery, List<PlanDto>>));
+            services.AddScoped<IQueryHandler<GetAvailablePlansQuery, List<PlanDto>>, FakeGetAvailablePlansQueryHandler>();
+
+            services.RemoveAll(typeof(ICommandHandler<CreateCheckoutSessionCommand, SessionDto>));
+            services.AddScoped<ICommandHandler<CreateCheckoutSessionCommand, SessionDto>, FakeCreateCheckoutSessionCommandHandler>();
+
+            services.RemoveAll(typeof(ICommandHandler<CreateCustomerPortalSessionCommand, SessionDto>));
+            services.AddScoped<ICommandHandler<CreateCustomerPortalSessionCommand, SessionDto>, FakeCreateCustomerPortalSessionCommandHandler>();
+
+            services.RemoveAll(typeof(ICommandHandler<ProcessStripeWebhookCommand>));
+            services.AddScoped<ICommandHandler<ProcessStripeWebhookCommand>, FakeStripeWebhookHandler>();
         });
     }
 

@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.JournalItems.Create;
+﻿using JAM.Application.JournalItems.Create;
 using JAM.Domain.Journals;
 using JAM.Domain.Tags;
 using JAM.IntegrationTests.Abstractions;
@@ -34,14 +33,14 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalItemId = await response.Content.ReadFromJsonAsync<int>();
-        journalItemId.Should().BePositive();
+        Assert.True(journalItemId > 0);
 
         var createdJournalItem = await DbContext.JournalItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == journalItemId);
-        createdJournalItem.Should().NotBeNull();
-        createdJournalItem?.ContentPlain.Should().Be(command.ContentPlain);
+        Assert.NotNull(createdJournalItem);
+        Assert.Equal(command.ContentPlain, createdJournalItem?.ContentPlain);
     }
 
     [Fact]
@@ -57,11 +56,11 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
     }
 
     [Fact]
@@ -80,7 +79,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
 
@@ -100,7 +99,7 @@ public class CreateJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.PostAsJsonAsync("/api/journal-items", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
 }

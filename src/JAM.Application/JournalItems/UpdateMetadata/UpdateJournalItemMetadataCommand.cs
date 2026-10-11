@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
@@ -6,13 +6,14 @@ using JAM.Application.Abstractions.Security;
 using JAM.Domain.Tags;
 using Microsoft.EntityFrameworkCore;
 
-namespace JAM.Application.JournalItems.Update;
+namespace JAM.Application.JournalItems.UpdateMetadata;
 
-public record UpdateJournalItemCommand(int Id, string ContentPlain, string ContentJson, int? Mood, List<int>? TagIds) : ICommand<int>;
+public record UpdateJournalItemMetadataCommand(int Id, int? Mood, List<int>? TagIds) : ICommand<int>;
 
-public class UpdateJournalItemCommandHandler(IApplicationDbContext context, IUserContext userContext) : ICommandHandler<UpdateJournalItemCommand, int>
+public class UpdateJournalItemMetadataCommandHandler(IApplicationDbContext context, IUserContext userContext)
+    : ICommandHandler<UpdateJournalItemMetadataCommand, int>
 {
-    public async Task<int> Handle(UpdateJournalItemCommand request, CancellationToken cancellationToken)
+    public async Task<int> Handle(UpdateJournalItemMetadataCommand request, CancellationToken cancellationToken)
     {
         var journalItem = await context.JournalItems
             .Include(x => x.Tags)
@@ -25,8 +26,6 @@ public class UpdateJournalItemCommandHandler(IApplicationDbContext context, IUse
 
         var tags = await LoadAndValidateTags(request.TagIds, cancellationToken);
 
-        journalItem.ContentPlain = request.ContentPlain;
-        journalItem.ContentJson = request.ContentJson;
         journalItem.Mood = request.Mood;
         journalItem.Tags = tags;
 
@@ -43,8 +42,8 @@ public class UpdateJournalItemCommandHandler(IApplicationDbContext context, IUse
         if (ids.Count == 0) return [];
 
         var tags = await context.Tags
-                .Where(t => ids.Contains(t.Id) && t.UserId == userContext.UserId)
-                .ToListAsync(cancellationToken);
+            .Where(t => ids.Contains(t.Id) && t.UserId == userContext.UserId)
+            .ToListAsync(cancellationToken);
 
         if (tags.Count != ids.Count)
         {

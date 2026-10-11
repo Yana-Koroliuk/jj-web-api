@@ -20,15 +20,28 @@ public class GetTagsByJournalIdQueryHandler(IApplicationDbContext context, IUser
             throw new NotFoundException($"Journal with ID '{request.JournalId}' was not found for the current user.");
         }
 
-        var tags = await context.JournalItems
+        var tagIds = await context.JournalItems
             .AsNoTracking()
             .Where(ji => ji.JournalId == request.JournalId && ji.UserId == userContext.UserId)
             .SelectMany(ji => ji.Tags)
+            .Select(t => t.Id)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (tagIds.Count == 0)
+        {
+            return [];
+        }
+
+        var tags = await context.Tags
+            .AsNoTracking()
+            .Where(t => tagIds.Contains(t.Id))
             .Select(t => new TagDto(
                 t.Id,
                 t.Name,
                 t.Color,
                 t.JournalItems
+                .Where(ji => ji.JournalId == request.JournalId && ji.UserId == userContext.UserId)
                 .Select(ji => ji.Id)
                 .ToList(),
                 t.CreatedOn,
@@ -36,7 +49,6 @@ public class GetTagsByJournalIdQueryHandler(IApplicationDbContext context, IUser
                 t.ModifiedOn,
                 t.ModifiedBy
             ))
-            .Distinct()
             .ToListAsync(cancellationToken);
 
         return tags;

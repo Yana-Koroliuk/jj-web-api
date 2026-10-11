@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.Tags.Create;
+﻿using JAM.Application.Tags.Create;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,14 +17,14 @@ public class CreateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
 
         var response = await Client.PostAsJsonAsync("/api/tags", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var tagId = await response.Content.ReadFromJsonAsync<int>();
-        tagId.Should().BePositive();
+        Assert.True(tagId > 0);
 
         var createdTag = await DbContext.Tags.AsNoTracking().FirstOrDefaultAsync(x => x.Id == tagId);
-        createdTag.Should().NotBeNull();
-        createdTag?.Name.Should().Be(command.Name);
+        Assert.NotNull(createdTag);
+        Assert.Equal(command.Name, createdTag?.Name);
     }
 
     [Fact]
@@ -35,13 +34,13 @@ public class CreateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
 
         var response = await Client.PostAsJsonAsync("/api/tags", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Validation Error");
-        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
-        problemDetails?.Extensions.Should().ContainKey("errors");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Validation Error", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+        Assert.True(problemDetails?.Extensions.ContainsKey("errors"));
     }
 
     [Fact]
@@ -51,12 +50,12 @@ public class CreateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
 
         var response = await Client.PostAsJsonAsync("/api/tags", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Validation Error");
-        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
-        problemDetails?.Extensions.Should().ContainKey("errors");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Validation Error", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+        Assert.True(problemDetails?.Extensions.ContainsKey("errors"));
     }
 }

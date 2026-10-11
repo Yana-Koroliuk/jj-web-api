@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -55,11 +54,11 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
 
         var response = await Client.GetAsync("/api/ai-analyses");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        aiAnalysisDtos.Should().NotBeNull();
-        aiAnalysisDtos.Should().HaveCount(aiAnalyses.Count);
+        Assert.NotNull(aiAnalysisDtos);
+        Assert.Equal(aiAnalyses.Count, aiAnalysisDtos.Count);
     }
 
     [Fact]
@@ -67,11 +66,11 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
     {
         var response = await Client.GetAsync("/api/ai-analyses");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        aiAnalysisDtos.Should().NotBeNull();
-        aiAnalysisDtos.Should().BeEmpty();
+        Assert.NotNull(aiAnalysisDtos);
+        Assert.Empty(aiAnalysisDtos);
     }
 
     [Fact]
@@ -121,10 +120,10 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
 
         var response = await Client.GetAsync("/api/ai-analyses");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        aiAnalysisDtos.Should().NotBeNull();
-        aiAnalysisDtos.Should().HaveCount(userAiAnalyses.Count);
+        Assert.NotNull(aiAnalysisDtos);
+        Assert.Equal(userAiAnalyses.Count, aiAnalysisDtos.Count);
     }
 }

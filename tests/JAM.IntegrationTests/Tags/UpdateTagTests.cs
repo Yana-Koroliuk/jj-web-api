@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.Tags.Update;
+﻿using JAM.Application.Tags.Update;
 using JAM.Domain.Tags;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -29,11 +28,11 @@ public class UpdateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
 
         var response = await Client.PutAsJsonAsync("/api/tags", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var updatedTag = await DbContext.Tags.AsNoTracking().FirstOrDefaultAsync(x => x.Id == tag.Id);
-        updatedTag.Should().NotBeNull();
-        updatedTag?.Name.Should().Be(command.Name);
+        Assert.NotNull(updatedTag);
+        Assert.Equal(command.Name, updatedTag?.Name);
     }
 
     [Fact]
@@ -43,12 +42,12 @@ public class UpdateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
 
         var response = await Client.PutAsJsonAsync("/api/tags", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
-        problemDetails?.Status.Should().Be(StatusCodes.Status404NotFound);
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
     }
 
     [Fact]
@@ -68,12 +67,12 @@ public class UpdateTagTests(CustomWebApplicationFactory factory) : BaseIntegrati
 
         var response = await Client.PutAsJsonAsync("/api/tags", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Validation Error");
-        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
-        problemDetails?.Extensions.Should().ContainKey("errors");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Validation Error", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+        Assert.True(problemDetails?.Extensions.ContainsKey("errors"));
     }
 }

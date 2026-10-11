@@ -5,7 +5,8 @@ using JAM.Application.JournalItems.Create;
 using JAM.Application.JournalItems.Delete;
 using JAM.Application.JournalItems.Get;
 using JAM.Application.JournalItems.GetById;
-using JAM.Application.JournalItems.Update;
+using JAM.Application.JournalItems.UpdateContent;
+using JAM.Application.JournalItems.UpdateMetadata;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -15,7 +16,8 @@ public class JournalItemsController(
     IQueryHandler<GetJournalItemsQuery, List<JournalItemDto>> getAllHandler,
     IQueryHandler<GetJournalItemByIdQuery, JournalItemDto> getByIdHandler,
     IQueryHandler<GetAiAnalysesByJournalItemIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
-    ICommandHandler<UpdateJournalItemCommand, int> updateHandler,
+    ICommandHandler<UpdateJournalItemContentCommand, int> updateContentHandler,
+    ICommandHandler<UpdateJournalItemMetadataCommand, int> updateMetadataHandler,
     ICommandHandler<DeleteJournalItemCommand> deleteHandler) : ApiController
 {
     [HttpPost]
@@ -46,10 +48,17 @@ public class JournalItemsController(
         return Ok(result);
     }
 
-    [HttpPut]
-    public async Task<IActionResult> Update([FromBody] UpdateJournalItemCommand command, CancellationToken cancellationToken)
+    [HttpPut("content")]
+    public async Task<IActionResult> UpdateContent([FromBody] UpdateJournalItemContentCommand command, CancellationToken cancellationToken)
     {
-        var result = await updateHandler.Handle(command, cancellationToken);
+        var result = await updateContentHandler.Handle(command, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPut("metadata")]
+    public async Task<IActionResult> UpdateMetadata([FromBody] UpdateJournalItemMetadataCommand command, CancellationToken cancellationToken)
+    {
+        var result = await updateMetadataHandler.Handle(command, cancellationToken);
         return Ok(result);
     }
 

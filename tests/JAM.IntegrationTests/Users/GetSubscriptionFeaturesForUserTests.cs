@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using System.Net;
@@ -14,9 +13,9 @@ public class GetSubscriptionFeaturesForUserTests(CustomWebApplicationFactory fac
     {
         var response = await Client.GetAsync("/api/users/features");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var subscriptionFeatures = await response.Content.ReadFromJsonAsync<SubscriptionFeaturesDto>();
-        subscriptionFeatures.Should().NotBeNull();
+        Assert.NotNull(subscriptionFeatures);
     }
 }

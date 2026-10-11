@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.Journals.Create;
+﻿using JAM.Application.Journals.Create;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,14 +17,14 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalId = await response.Content.ReadFromJsonAsync<int>();
-        journalId.Should().BePositive();
+        Assert.True(journalId > 0);
 
         var createdJournal = await DbContext.Journals.AsNoTracking().FirstOrDefaultAsync(x => x.Id == journalId);
-        createdJournal.Should().NotBeNull();
-        createdJournal?.Name.Should().Be(command.Name);
+        Assert.NotNull(createdJournal);
+        Assert.Equal(command.Name, createdJournal?.Name);
     }
 
     [Fact]
@@ -35,13 +34,13 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Validation Error");
-        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
-        problemDetails?.Extensions.Should().ContainKey("errors");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Validation Error", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+        Assert.True(problemDetails?.Extensions.ContainsKey("errors"));
     }
 
     [Fact]
@@ -51,12 +50,12 @@ public class CreateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.PostAsJsonAsync("/api/journals", command);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Validation Error");
-        problemDetails?.Status.Should().Be(StatusCodes.Status400BadRequest);
-        problemDetails?.Extensions.Should().ContainKey("errors");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Validation Error", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+        Assert.True(problemDetails?.Extensions.ContainsKey("errors"));
     }
 }

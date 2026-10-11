@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -58,14 +57,14 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.GetAsync($"/api/ai-analyses/{aiAnalysis.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDto = await response.Content.ReadFromJsonAsync<AiAnalysisDto>();
-        aiAnalysisDto.Should().NotBeNull();
-        aiAnalysisDto?.Id.Should().Be(aiAnalysis.Id);
-        aiAnalysisDto?.JournalItemId.Should().Be(aiAnalysis.JournalItemId);
-        aiAnalysisDto?.AiPersonaId.Should().Be(aiAnalysis.AiPersonaId);
-        aiAnalysisDto?.Insights.Should().Be(aiAnalysis.Insights);
+        Assert.NotNull(aiAnalysisDto);
+        Assert.Equal(aiAnalysis.Id, aiAnalysisDto?.Id);
+        Assert.Equal(aiAnalysis.JournalItemId, aiAnalysisDto?.JournalItemId);
+        Assert.Equal(aiAnalysis.AiPersonaId, aiAnalysisDto?.AiPersonaId);
+        Assert.Equal(aiAnalysis.Insights, aiAnalysisDto?.Insights);
     }
 
     [Fact]
@@ -75,12 +74,12 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.GetAsync($"/api/ai-analyses/{aiAnalysisId}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
-        problemDetails?.Status.Should().Be(StatusCodes.Status404NotFound);
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
     }
 
     [Fact]
@@ -127,11 +126,11 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.GetAsync($"/api/ai-analyses/{aiAnalysis.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
-        problemDetails?.Status.Should().Be(StatusCodes.Status404NotFound);
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
     }
 }
