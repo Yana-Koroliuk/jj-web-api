@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
@@ -40,10 +39,10 @@ public class GetAllJournalItems(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.GetAsync("/api/journal-items");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalItemDtos = await response.Content.ReadFromJsonAsync<List<JournalItemDto>>();
-        journalItemDtos.Should().NotBeNull();
-        journalItemDtos.Should().HaveCount(journalItems.Count);
+        Assert.NotNull(journalItemDtos);
+        Assert.Equal(journalItems.Count, journalItemDtos.Count);
     }
 }

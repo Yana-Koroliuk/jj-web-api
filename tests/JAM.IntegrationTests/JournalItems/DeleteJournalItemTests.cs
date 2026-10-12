@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Domain.JournalItems;
+﻿using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Mvc;
@@ -29,10 +28,10 @@ public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.DeleteAsync($"/api/journal-items/{journalItem.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         var deletedJournalItem = await DbContext.JournalItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == journalItem.Id);
-        deletedJournalItem.Should().BeNull();
+        Assert.Null(deletedJournalItem);
     }
 
     [Fact]
@@ -40,10 +39,10 @@ public class DeleteJournalItemTests(CustomWebApplicationFactory factory) : BaseI
     {
         var response = await Client.DeleteAsync("/api/journal-items/99999");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
     }
 }

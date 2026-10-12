@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
@@ -29,12 +28,12 @@ public class GetJournalItemByIdTests(CustomWebApplicationFactory factory) : Base
 
         var response = await Client.GetAsync($"/api/journal-items/{journalItem.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalItemDto = await response.Content.ReadFromJsonAsync<JournalItemDto>();
-        journalItemDto.Should().NotBeNull();
-        journalItemDto?.Id.Should().Be(journalItem.Id);
-        journalItemDto?.ContentPlain.Should().Be(journalItem.ContentPlain);
+        Assert.NotNull(journalItemDto);
+        Assert.Equal(journalItem.Id, journalItemDto?.Id);
+        Assert.Equal(journalItem.ContentPlain, journalItemDto?.ContentPlain);
     }
 
     [Fact]
@@ -42,10 +41,10 @@ public class GetJournalItemByIdTests(CustomWebApplicationFactory factory) : Base
     {
         var response = await Client.GetAsync("/api/journal-items/99999");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
     }
 }

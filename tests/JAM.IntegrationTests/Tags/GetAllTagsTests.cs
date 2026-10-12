@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.Tags;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -24,11 +23,11 @@ public class GetAllTagsTests(CustomWebApplicationFactory factory) : BaseIntegrat
 
         var response = await Client.GetAsync("/api/tags");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var tagDtos = await response.Content.ReadFromJsonAsync<List<TagDto>>();
-        tagDtos.Should().NotBeNull();
-        tagDtos.Should().HaveCount(tags.Count);
+        Assert.NotNull(tagDtos);
+        Assert.Equal(tags.Count, tagDtos.Count);
     }
 
     [Fact]
@@ -36,11 +35,11 @@ public class GetAllTagsTests(CustomWebApplicationFactory factory) : BaseIntegrat
     {
         var response = await Client.GetAsync("/api/tags");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var tagDtos = await response.Content.ReadFromJsonAsync<List<TagDto>>();
-        tagDtos.Should().NotBeNull();
-        tagDtos.Should().BeEmpty();
+        Assert.NotNull(tagDtos);
+        Assert.Empty(tagDtos);
     }
 
     [Fact]
@@ -63,10 +62,10 @@ public class GetAllTagsTests(CustomWebApplicationFactory factory) : BaseIntegrat
 
         var response = await Client.GetAsync("/api/tags");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var tagDtos = await response.Content.ReadFromJsonAsync<List<TagDto>>();
-        tagDtos.Should().NotBeNull();
-        tagDtos.Should().HaveCount(userTags.Count);
+        Assert.NotNull(tagDtos);
+        Assert.Equal(userTags.Count, tagDtos.Count);
     }
 }

@@ -2,6 +2,7 @@
 using JAM.Application.DTOs;
 using JAM.Application.Stripe.CreateSession;
 using JAM.Application.Stripe.GetPlans;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -11,6 +12,7 @@ public class BillingController(
     ICommandHandler<CreateCheckoutSessionCommand, SessionDto> createCheckoutSessionHandler,
     ICommandHandler<CreateCustomerPortalSessionCommand, SessionDto> createCustomerPortalSessionHandler) : ApiController
 {
+    [AllowAnonymous]
     [HttpGet("plans")]
     public async Task<IActionResult> GetPlans(CancellationToken cancellationToken)
     {

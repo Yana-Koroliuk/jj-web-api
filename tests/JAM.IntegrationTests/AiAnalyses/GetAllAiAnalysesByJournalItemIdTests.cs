@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -55,12 +54,12 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var response = await Client.GetAsync($"/api/journal-items/{journalItems[0].Id}/ai-analyses");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        aiAnalysisDtos.Should().NotBeNull();
-        aiAnalysisDtos.Should().HaveCount(aiAnalyses.Where(a => a.JournalItemId == journalItems[0].Id).Count());
-        aiAnalysisDtos.Should().OnlyContain(a => a.JournalItemId == journalItems[0].Id);
+        Assert.NotNull(aiAnalysisDtos);
+        Assert.Equal(aiAnalyses.Where(a => a.JournalItemId == journalItems[0].Id).Count(), aiAnalysisDtos.Count);
+        Assert.All(aiAnalysisDtos, a => Assert.Equal(journalItems[0].Id, a.JournalItemId));
     }
 
     [Fact]
@@ -88,11 +87,11 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var response = await Client.GetAsync($"/api/journal-items/{journalItem.Id}/ai-analyses");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        aiAnalysisDtos.Should().NotBeNull();
-        aiAnalysisDtos.Should().BeEmpty();
+        Assert.NotNull(aiAnalysisDtos);
+        Assert.Empty(aiAnalysisDtos);
     }
 
     [Fact]
@@ -142,11 +141,11 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var response = await Client.GetAsync($"/api/journal-items/{journalItems[0].Id}/ai-analyses");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        aiAnalysisDtos.Should().NotBeNull();
-        aiAnalysisDtos.Should().HaveCount(userAiAnalyses.Count);
-        aiAnalysisDtos.Should().OnlyContain(a => a.JournalItemId == journalItems[0].Id);
+        Assert.NotNull(aiAnalysisDtos);
+        Assert.Equal(userAiAnalyses.Count, aiAnalysisDtos.Count);
+        Assert.All(aiAnalysisDtos, a => Assert.Equal(journalItems[0].Id, a.JournalItemId));
     }
 }

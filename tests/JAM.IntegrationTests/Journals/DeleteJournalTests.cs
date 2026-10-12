@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Domain.Journals;
+﻿using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -25,10 +24,10 @@ public class DeleteJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.DeleteAsync($"/api/journals/{journal.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         var deletedJournal = await DbContext.Journals.AsNoTracking().FirstOrDefaultAsync(j => j.Id == journal.Id);
-        deletedJournal.Should().BeNull();
+        Assert.Null(deletedJournal);
     }
 
     [Fact]
@@ -38,12 +37,12 @@ public class DeleteJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.DeleteAsync($"/api/journals/{journalId}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
-        problemDetails?.Status.Should().Be(StatusCodes.Status404NotFound);
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
     }
 
     [Fact]
@@ -60,11 +59,11 @@ public class DeleteJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         var response = await Client.DeleteAsync($"/api/journals/{journal.Id}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problemDetails.Should().NotBeNull();
-        problemDetails?.Title.Should().Be("Not Found");
-        problemDetails?.Status.Should().Be(StatusCodes.Status404NotFound);
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
     }
 }

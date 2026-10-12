@@ -1,5 +1,4 @@
-﻿using FluentAssertions;
-using JAM.Application.DTOs;
+﻿using JAM.Application.DTOs;
 using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
@@ -24,11 +23,11 @@ public class GetAllJournalsTests(CustomWebApplicationFactory factory) : BaseInte
 
         var response = await Client.GetAsync("/api/journals");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalDtos = await response.Content.ReadFromJsonAsync<List<JournalDto>>();
-        journalDtos.Should().NotBeNull();
-        journalDtos.Should().HaveCount(journals.Count);
+        Assert.NotNull(journalDtos);
+        Assert.Equal(journals.Count, journalDtos.Count);
     }
 
     [Fact]
@@ -36,11 +35,11 @@ public class GetAllJournalsTests(CustomWebApplicationFactory factory) : BaseInte
     {
         var response = await Client.GetAsync("/api/journals");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalDtos = await response.Content.ReadFromJsonAsync<List<JournalDto>>();
-        journalDtos.Should().NotBeNull();
-        journalDtos.Should().BeEmpty();
+        Assert.NotNull(journalDtos);
+        Assert.Empty(journalDtos);
     }
 
     [Fact]
@@ -63,10 +62,10 @@ public class GetAllJournalsTests(CustomWebApplicationFactory factory) : BaseInte
 
         var response = await Client.GetAsync("/api/journals");
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var journalDtos = await response.Content.ReadFromJsonAsync<List<JournalDto>>();
-        journalDtos.Should().NotBeNull();
-        journalDtos.Should().HaveCount(userJournals.Count);
+        Assert.NotNull(journalDtos);
+        Assert.Equal(userJournals.Count, journalDtos.Count);
     }
 }

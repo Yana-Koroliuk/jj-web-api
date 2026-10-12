@@ -11,11 +11,20 @@ public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(ClaimTypes.Name, TestConstants.TestUserName),
-            new Claim(ClaimTypes.NameIdentifier, TestConstants.TestUserId)
+            new Claim(ClaimTypes.NameIdentifier, TestConstants.TestUserId),
+            new Claim(ClaimTypes.Email, TestConstants.TestUserEmail)
         };
+
+        if (Request.Headers.TryGetValue(TestConstants.TestAdminHeader, out var adminHeader) &&
+            bool.TryParse(adminHeader.ToString(), out var isAdmin) &&
+            isAdmin)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, TestConstants.TestAdminRole));
+        }
+
         var identity = new ClaimsIdentity(claims, TestConstants.TestAuthenticationScheme);
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, TestConstants.TestAuthenticationScheme);
