@@ -6,16 +6,55 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.JournalItems.Get;
 
-public record GetJournalItemsQuery() : IQuery<List<JournalItemDto>>;
+public record GetJournalItemsQuery(
+    int? JournalId = null,
+    string? Query = null,
+    IReadOnlyCollection<int>? TagIds = null,
+    IReadOnlyCollection<int>? Moods = null) : IQuery<List<JournalItemDto>>;
 
 public class GetJournalItemsQueryHandler(IApplicationDbContext context, IUserContext userContext) : IQueryHandler<GetJournalItemsQuery, List<JournalItemDto>>
 {
     public async Task<List<JournalItemDto>> Handle(GetJournalItemsQuery request, CancellationToken cancellationToken)
     {
-        var journalItems = await context.JournalItems
+        var query = context.JournalItems
             .AsNoTracking()
-            .Include(x => x.Tags)
-            .Where(x => x.UserId == userContext.UserId)
+            .Where(x => x.UserId == userContext.UserId);
+
+        if (request.JournalId.HasValue)
+        {
+            query = query.Where(x => x.JournalId == request.JournalId.Value);
+        }
+
+        var tagIds = request.TagIds?
+            .Distinct()
+            .ToArray();
+
+        if (tagIds is { Length: > 0 })
+        {
+            query = query.Where(x => x.Tags.Any(t => tagIds.Contains(t.Id)));
+        }
+
+        var moods = request.Moods?
+            .Distinct()
+            .ToArray();
+
+        if (moods is { Length: > 0 })
+        {
+            query = query.Where(x => x.Mood.HasValue && moods.Contains(x.Mood.Value));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Query))
+        {
+            var pattern = $"%{request.Query.Trim()}%";
+
+            query = query.Where(x =>
+                EF.Functions.Like(x.ContentPlain, pattern) ||
+                x.Tags.Any(t => EF.Functions.Like(t.Name, pattern)) ||
+                EF.Functions.Like(x.Journal.Name, pattern));
+        }
+
+        var journalItems = await query
+            .OrderByDescending(x => x.CreatedOn)
             .Select(x => new JournalItemDto(
                 x.Id,
                 x.JournalId,
