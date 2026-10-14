@@ -28,9 +28,10 @@ public class JournalItemsController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] int? journalId, [FromQuery] string? query, [FromQuery] int[]? tagIds, 
+        [FromQuery] int[]? moods, CancellationToken cancellationToken)
     {
-        var result = await getAllHandler.Handle(new GetJournalItemsQuery(), cancellationToken);
+        var result = await getAllHandler.Handle(new GetJournalItemsQuery(journalId, query, tagIds, moods), cancellationToken);
         return Ok(result);
     }
 
