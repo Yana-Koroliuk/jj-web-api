@@ -14,14 +14,14 @@ internal static class QuotasDecorator
     {
         public async Task Handle(TCommand command, CancellationToken cancellationToken)
         {
-            if (validators.Any())
+            foreach (var validator in validators)
             {
-                var results = await Task.WhenAll(validators.Select(v => v.ValidateAsync(command, cancellationToken)));
-                var errors = results.SelectMany(r => r).Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
+                var errors = await validator.ValidateAsync(command, cancellationToken);
+                var firstError = errors.FirstOrDefault(error => !string.IsNullOrWhiteSpace(error));
 
-                if (errors.Count > 0)
+                if (firstError is not null)
                 {
-                    throw new QuotasValidationException(errors.First());
+                    throw new QuotasValidationException(firstError);
                 }
             }
 
@@ -37,14 +37,14 @@ internal static class QuotasDecorator
     {
         public async Task<TResponse> Handle(TCommand command, CancellationToken cancellationToken)
         {
-            if (validators.Any())
+            foreach (var validator in validators)
             {
-                var results = await Task.WhenAll(validators.Select(v => v.ValidateAsync(command, cancellationToken)));
-                var errors = results.SelectMany(r => r).Where(e => !string.IsNullOrWhiteSpace(e)).ToList();
+                var errors = await validator.ValidateAsync(command, cancellationToken);
+                var firstError = errors.FirstOrDefault(error => !string.IsNullOrWhiteSpace(error));
 
-                if (errors.Count > 0)
+                if (firstError is not null)
                 {
-                    throw new QuotasValidationException(errors.First());
+                    throw new QuotasValidationException(firstError);
                 }
             }
 

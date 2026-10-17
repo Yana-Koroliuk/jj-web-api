@@ -1,30 +1,30 @@
 ﻿using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Quotas;
 using JAM.Application.Abstractions.Security;
-using JAM.Domain.Abstractions.Constants;
 using JAM.Domain.AiPersonas;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.AiPersonas.Update;
 
-public sealed class UpdateAiPersonaQuotasValidator(IApplicationDbContext context, IUserContext userContext) : IQuotasValidator<UpdateAiPersonaCommand>
+public sealed class UpdateAiPersonaQuotasValidator(
+    IApplicationDbContext context,
+    IUserContext userContext,
+    IUserQuotaSnapshotService quotaSnapshotService) : IQuotasValidator<UpdateAiPersonaCommand>
 {
     public async Task<IReadOnlyList<string>> ValidateAsync(UpdateAiPersonaCommand command, CancellationToken cancellationToken)
     {
         var errors = new List<string>();
 
-        var isPro = await context.StripeMappings
-            .AsNoTracking()
-            .Where(sm => sm.UserId == userContext.UserId)
-            .SelectMany(sm => sm.Features.Select(f => f.Name))
-            .AnyAsync(name => name == FeatureFlags.ProFeature, cancellationToken);
+        var snapshot = await quotaSnapshotService.GetCurrentUserSnapshotAsync(cancellationToken);
 
-        if (isPro)
+        if (snapshot.UserHasPro)
         {
             return errors;
         }
 
-        var aiPersona = await context.AiPersonas.FirstOrDefaultAsync(x => x.Id == command.Id && x.UserId == userContext.UserId, cancellationToken);
+        var aiPersona = await context.AiPersonas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == command.Id && x.UserId == userContext.UserId, cancellationToken);
 
         if (aiPersona == null)
         {

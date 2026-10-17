@@ -15,6 +15,8 @@ services.AddHttpContextAccessor();
 services.AddInfrastructure(configuration);
 services.AddApplication();
 
+services.AddQuotaConfiguration(configuration);
+
 services.AddControllersWithKebabCaseRoutes();
 services.AddEndpointsApiExplorer();
 

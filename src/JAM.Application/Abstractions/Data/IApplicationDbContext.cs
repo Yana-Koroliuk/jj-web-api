@@ -11,6 +11,7 @@ namespace JAM.Application.Abstractions.Data;
 public interface IApplicationDbContext
 {
     DbSet<AiAnalysis> AiAnalyses { get; }
+    DbSet<AiAnalysisQuotaUsage> AiAnalysisQuotaUsages { get; }
     DbSet<AiPersona> AiPersonas { get; }
     DbSet<Journal> Journals { get; }
     DbSet<JournalItem> JournalItems { get; }

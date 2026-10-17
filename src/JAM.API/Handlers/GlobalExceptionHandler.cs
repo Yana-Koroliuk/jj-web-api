@@ -42,15 +42,19 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     private async Task HandleQuotasValidationExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
     {
+        var detail = string.IsNullOrWhiteSpace(ex.Message)
+            ? "Your current plan limits have been reached."
+            : ex.Message;
+
         var problemDetails = new ProblemDetails
         {
             Status = StatusCodes.Status403Forbidden,
             Title = "Quota Exceeded",
-            Detail = "Your current plan limits have been reached.",
+            Detail = detail,
             Extensions = new Dictionary<string, object?>
             {
                 { "error", "QUOTA_EXCEEDED" },
-                { "messages", ex.Message}
+                { "messages", detail}
             }
         };
 

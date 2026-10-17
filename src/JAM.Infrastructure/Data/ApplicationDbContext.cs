@@ -18,6 +18,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : DbContext(options), IApplicationDbContext
 {
     public DbSet<AiAnalysis> AiAnalyses => Set<AiAnalysis>();
+    public DbSet<AiAnalysisQuotaUsage> AiAnalysisQuotaUsages => Set<AiAnalysisQuotaUsage>();
     public DbSet<AiPersona> AiPersonas => Set<AiPersona>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();

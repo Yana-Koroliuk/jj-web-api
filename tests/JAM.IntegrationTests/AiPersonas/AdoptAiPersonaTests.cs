@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace JAM.IntegrationTests.AiPersonas;
 
@@ -39,6 +40,58 @@ public class AdoptAiPersonaTests(CustomWebApplicationFactory factory) : BaseInte
     }
 
     [Fact]
+    public async Task Adopt_Should_ReturnForbidden_When_FreeUserReachedTotalMentorLimit()
+    {
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
+
+        var source = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Public Source",
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.NewGuid());
+
+        var response = await Client.PostAsync($"/api/ai-personas/{source.Id}/adopt", content: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal("Quota Exceeded", problem.Title);
+        Assert.Equal(StatusCodes.Status403Forbidden, problem.Status);
+        Assert.Equal("QUOTA_EXCEEDED", GetExtensionValue(problem, "error"));
+        Assert.Contains("mentors", problem.Detail ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Adopt_Should_ReturnForbidden_When_FreeUserReachedCustomMentorLimit()
+    {
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var source = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Public Custom Source",
+            type: AiPersonaType.Custom,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.NewGuid());
+
+        var response = await Client.PostAsync($"/api/ai-personas/{source.Id}/adopt", content: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal("Quota Exceeded", problem.Title);
+        Assert.Equal(StatusCodes.Status403Forbidden, problem.Status);
+        Assert.Equal("QUOTA_EXCEEDED", GetExtensionValue(problem, "error"));
+        Assert.Contains("custom mentors", problem.Detail ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Adopt_Should_ReturnBadRequest_When_UserAdoptsOwnAiPersona()
     {
         var source = await TestDataSeeder.AddAiPersonaAsync(
@@ -56,5 +109,45 @@ public class AdoptAiPersonaTests(CustomWebApplicationFactory factory) : BaseInte
         Assert.NotNull(problem);
         Assert.Equal("Bad Request", problem.Title);
         Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
+    }
+
+    [Fact]
+    public async Task Adopt_Should_ReturnBadRequest_When_SourceIsNotAdoptable_EvenWhenFreeUserIsAtLimit()
+    {
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
+        await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
+
+        var source = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Archived Public Source",
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Archived,
+            userId: Guid.NewGuid());
+
+        var response = await Client.PostAsync($"/api/ai-personas/{source.Id}/adopt", content: null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal("Bad Request", problem.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
+    }
+
+    private static string? GetExtensionValue(ProblemDetails problemDetails, string key)
+    {
+        if (!problemDetails.Extensions.TryGetValue(key, out var value) || value is null)
+        {
+            return null;
+        }
+
+        if (value is JsonElement element)
+        {
+            return element.ValueKind == JsonValueKind.String ? element.GetString() : element.ToString();
+        }
+
+        return value.ToString();
     }
 }
