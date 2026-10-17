@@ -76,6 +76,39 @@ namespace JAM.Infrastructure.Migrations
                     b.ToTable("AiAnalyses");
                 });
 
+            modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysisQuotaUsage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedOn");
+
+                    b.ToTable("AiAnalysisQuotaUsages");
+                });
+
             modelBuilder.Entity("JAM.Domain.AiPersonas.AiPersona", b =>
                 {
                     b.Property<int>("Id")

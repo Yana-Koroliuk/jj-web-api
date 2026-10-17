@@ -1,4 +1,5 @@
-﻿using Azure.Monitor.OpenTelemetry.AspNetCore;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
+using JAM.Application.Abstractions.Quotas;
 using JAM.API.Handlers;
 using JAM.API.Routing;
 using JAM.Infrastructure.Data;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OpenAI;
@@ -192,6 +194,17 @@ internal static class ServiceCollectionExtensions
         var apiKey = configuration["OpenAi:ApiKey"];
 
         services.AddChatClient(new OpenAIClient(apiKey).GetChatClient(modelName).AsIChatClient());
+
+        return services;
+    }
+
+    internal static IServiceCollection AddQuotaConfiguration(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IValidateOptions<FreeTierQuotaOptions>, FreeTierQuotaOptionsValidator>();
+
+        services.AddOptions<FreeTierQuotaOptions>()
+            .Bind(configuration.GetSection(FreeTierQuotaOptions.SectionName))
+            .ValidateOnStart();
 
         return services;
     }

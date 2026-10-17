@@ -48,19 +48,6 @@ public class CreateAiAnalysisCommandHandler(IApplicationDbContext context, IChat
             throw new ValidationException($"AiPersona with ID '{request.AiPersonaId}' has an empty description.");
         }
 
-        var aiAnalysis = new AiAnalysis
-        {
-            JournalItemId = request.JournalItemId,
-            AiPersonaId = request.AiPersonaId,
-            UserId = userContext.UserId,
-            Insights = string.Empty,
-            Snapshot = journalItem.ContentPlain,
-            IsFavorite = request.IsFavorite,
-        };
-
-        context.AiAnalyses.Add(aiAnalysis);
-        await context.SaveChangesAsync(cancellationToken);
-
         List<ChatMessage> chatHistory = [
              new ChatMessage(ChatRole.System, GetSystemPrompt()),
              new ChatMessage(ChatRole.User, BuildUserPrompt(journalItem, aiPersona))
@@ -73,8 +60,21 @@ public class CreateAiAnalysisCommandHandler(IApplicationDbContext context, IChat
             sb.Append(update.Text);
         }
 
-        aiAnalysis.Insights = sb.ToString();
+        var aiAnalysis = new AiAnalysis
+        {
+            JournalItemId = request.JournalItemId,
+            AiPersonaId = request.AiPersonaId,
+            UserId = userContext.UserId,
+            Insights = sb.ToString(),
+            Snapshot = journalItem.ContentPlain,
+            IsFavorite = request.IsFavorite,
+        };
 
+        context.AiAnalyses.Add(aiAnalysis);
+        context.AiAnalysisQuotaUsages.Add(new AiAnalysisQuotaUsage
+        {
+            UserId = userContext.UserId
+        });
         await context.SaveChangesAsync(cancellationToken);
 
         return aiAnalysis.Id;

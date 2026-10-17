@@ -118,6 +118,10 @@ internal static class TestDataSeeder
         };
 
         await dbContext.AiAnalyses.AddAsync(aiAnalysis);
+        await dbContext.AiAnalysisQuotaUsages.AddAsync(new AiAnalysisQuotaUsage
+        {
+            UserId = TestUserGuid
+        });
         await dbContext.SaveChangesAsync();
         return aiAnalysis;
     }
