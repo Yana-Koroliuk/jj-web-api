@@ -8,25 +8,26 @@ var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 var configuration = builder.Configuration;
 
-services.AddCorsPolicy(configuration);
-
 services.AddHttpContextAccessor();
 
 services.AddInfrastructure(configuration);
+services.AddRequiredConfiguration(configuration);
 services.AddApplication();
 
 services.AddQuotaConfiguration(configuration);
 
+services.AddCorsPolicy();
+
 services.AddControllersWithKebabCaseRoutes();
 services.AddEndpointsApiExplorer();
 
-services.AddSwaggerGenWithAuth(configuration);
+services.AddSwaggerGenWithAuth();
 
 services.AddAuthorization();
-services.AddJwtAuthentication(configuration);
+services.AddJwtAuthentication();
 
-services.AddStripeConfiguration(configuration);
-services.AddOpenAiConfiguration(configuration);
+services.AddStripeConfiguration();
+services.AddOpenAiConfiguration();
 
 services.AddGlobalExceptionHandler();
 

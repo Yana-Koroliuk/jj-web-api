@@ -1,10 +1,11 @@
-﻿using JAM.Application.Abstractions.Data;
+﻿using JAM.Application.Abstractions.Configuration;
+using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Domain.Stripe;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Stripe;
 using Stripe.Checkout;
 using Stripe.Entitlements;
@@ -13,15 +14,21 @@ namespace JAM.Application.Stripe.Webhooks;
 
 public record ProcessStripeWebhookCommand(string WebhookPayload, string? StripeSignature) : ICommand;
 
-public class ProcessStripeWebhookCommandHandler(IApplicationDbContext context, IConfiguration configuration, ILogger<ProcessStripeWebhookCommandHandler> logger) : ICommandHandler<ProcessStripeWebhookCommand>
+public class ProcessStripeWebhookCommandHandler(
+    IApplicationDbContext context,
+    IOptions<StripeOptions> stripeOptions,
+    ActiveEntitlementService activeEntitlementService,
+    ILogger<ProcessStripeWebhookCommandHandler> logger
+) : ICommandHandler<ProcessStripeWebhookCommand>
 {
-    private static readonly int MAX_FEATUERS_PER_SUBSCRIPTION = 20;
+    private static readonly int MAX_FEATURES_PER_SUBSCRIPTION = 20;
 
-    private readonly ActiveEntitlementService _activeEntitlementService = new();
+    private readonly StripeOptions _stripeOptions = stripeOptions.Value;
+    private readonly ActiveEntitlementService _activeEntitlementService = activeEntitlementService;
 
     public async Task Handle(ProcessStripeWebhookCommand request, CancellationToken cancellationToken)
     {
-        var webhookSecret = configuration["Stripe:WebhookSecret"];
+        var webhookSecret = _stripeOptions.WebhookSecret;
 
         Event stripeEvent;
 
@@ -103,7 +110,7 @@ public class ProcessStripeWebhookCommandHandler(IApplicationDbContext context, I
         var options = new ActiveEntitlementListOptions
         {
             Customer = customerId,
-            Limit = MAX_FEATUERS_PER_SUBSCRIPTION
+            Limit = MAX_FEATURES_PER_SUBSCRIPTION
         };
 
         var activeEntitlements = new List<ActiveEntitlement>();

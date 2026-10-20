@@ -1,3 +1,4 @@
+using JAM.Application.Abstractions.Configuration;
 using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Security;
 using JAM.Domain.Abstractions;

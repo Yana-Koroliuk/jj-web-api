@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.AiPersonas.Get;
 
-public record GetAiPersonasQuery(string? Visibility, string? Status) : IQuery<List<AiPersonaDto>>;
+public record GetAiPersonasQuery(string? Status) : IQuery<List<AiPersonaDto>>;
 
 public class GetAiPersonasQueryHandler(IApplicationDbContext context, IUserContext userContext) : IQueryHandler<GetAiPersonasQuery, List<AiPersonaDto>>
 {
@@ -16,13 +16,7 @@ public class GetAiPersonasQueryHandler(IApplicationDbContext context, IUserConte
     {
         var q = context.AiPersonas
             .AsNoTracking()
-            .Where(x => x.UserId == userContext.UserId);
-
-        if (!string.IsNullOrWhiteSpace(request.Visibility) &&
-            Enum.TryParse<AiPersonaVisibility>(request.Visibility, true, out var visibilityEnum))
-        {
-            q = q.Where(x => x.Visibility == visibilityEnum);
-        }
+            .Where(x => x.UserId == userContext.UserId && x.Visibility == AiPersonaVisibility.Private);
 
         if (!string.IsNullOrWhiteSpace(request.Status) &&
             Enum.TryParse<EntityStatus>(request.Status, true, out var statusEnum))

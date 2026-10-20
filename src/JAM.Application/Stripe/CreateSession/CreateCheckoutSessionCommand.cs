@@ -1,11 +1,12 @@
 ﻿using JAM.Application.Abstractions.Data;
+using JAM.Application.Abstractions.Configuration;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.DTOs;
 using JAM.Domain.Stripe;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Stripe;
 using Stripe.Checkout;
 
@@ -14,10 +15,11 @@ namespace JAM.Application.Stripe.CreateSession;
 public record CreateCheckoutSessionCommand(string PriceId) : ICommand<SessionDto>;
 
 public class CreateCheckoutSessionCommandHandler(IApplicationDbContext context, IUserContext userContext,
-    IConfiguration configuration, IStripeClient stripeClient, CustomerService customerService, SubscriptionService subscriptionService) : ICommandHandler<CreateCheckoutSessionCommand, SessionDto>
+    IOptions<StripeOptions> stripeOptions, IStripeClient stripeClient, CustomerService customerService, SubscriptionService subscriptionService) : ICommandHandler<CreateCheckoutSessionCommand, SessionDto>
 {
 
     private static readonly int MAX_SUBSCRIPTIONS_PER_USER = 10;
+    private readonly StripeOptions _stripeOptions = stripeOptions.Value;
 
     public async Task<SessionDto> Handle(CreateCheckoutSessionCommand request, CancellationToken cancellationToken)
     {
@@ -80,7 +82,7 @@ public class CreateCheckoutSessionCommandHandler(IApplicationDbContext context, 
 
     private async Task<Session> CreateCheckoutSession(string customerId, string priceId, CancellationToken cancellationToken)
     {
-        var returnUrl = configuration["Stripe:ReturnUrl"] ?? throw new InvalidOperationException("ReturnUrl configuration is missing.");
+        var returnUrl = _stripeOptions.ReturnUrl;
 
         var successUrl = $"{returnUrl}?status=success";
         var cancelUrl = $"{returnUrl}?status=cancel";

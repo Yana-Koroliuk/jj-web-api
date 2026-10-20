@@ -1,4 +1,5 @@
-﻿using JAM.Application.Abstractions.Data;
+﻿using JAM.Application.Abstractions.Configuration;
+using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Identity;
 using JAM.Application.Abstractions.Security;
 using JAM.Infrastructure.Data;
@@ -7,6 +8,7 @@ using JAM.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace JAM.Infrastructure;
 
@@ -14,15 +16,25 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        services.AddSingleton<IValidateOptions<ConnectionStringsOptions>, ConnectionStringsOptionsValidator>();
+        services.AddOptions<ConnectionStringsOptions>()
+            .Bind(configuration.GetSection(ConnectionStringsOptions.SectionName))
+            .ValidateOnStart();
 
-        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddSingleton<IValidateOptions<KeycloakOptions>, KeycloakOptionsValidator>();
+        services.AddOptions<KeycloakOptions>()
+            .Bind(configuration.GetSection(KeycloakOptions.SectionName))
+            .ValidateOnStart();
+
+        services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+        {
+            var connectionStrings = serviceProvider.GetRequiredService<IOptions<ConnectionStringsOptions>>().Value;
+            options.UseSqlServer(connectionStrings.DefaultConnection);
+        });
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
 
         services.AddScoped<IUserContext, UserContext>();
-
-        services.Configure<KeycloakOptions>(configuration.GetSection("Keycloak"));
 
         services.AddHttpClient("keycloak-auth");
         services.AddHttpClient("keycloak-admin");
