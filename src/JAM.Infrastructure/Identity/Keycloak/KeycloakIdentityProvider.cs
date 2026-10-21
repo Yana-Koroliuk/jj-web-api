@@ -1,4 +1,5 @@
-﻿using JAM.Application.Abstractions.Identity;
+﻿using JAM.Application.Abstractions.Configuration;
+using JAM.Application.Abstractions.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Json;

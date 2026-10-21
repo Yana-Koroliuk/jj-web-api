@@ -47,9 +47,9 @@ public class AiPersonasController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] string? visibility, [FromQuery] string? status, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] string? status, CancellationToken cancellationToken)
     {
-        var result = await getAllHandler.Handle(new GetAiPersonasQuery(visibility, status), cancellationToken);
+        var result = await getAllHandler.Handle(new GetAiPersonasQuery(status), cancellationToken);
         return Ok(result);
     }
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using JAM.Application.Abstractions.Configuration;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 
 namespace JAM.Infrastructure.Identity.Keycloak;

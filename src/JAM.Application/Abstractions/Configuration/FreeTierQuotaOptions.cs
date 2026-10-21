@@ -1,4 +1,4 @@
-namespace JAM.Application.Abstractions.Quotas;
+namespace JAM.Application.Abstractions.Configuration;
 
 public sealed class FreeTierQuotaOptions
 {

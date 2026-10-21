@@ -30,7 +30,25 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         {
             configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Stripe:WebhookSecret"] = TestConstants.TestStripeWebhookSecret
+                ["ConnectionStrings:DefaultConnection"] = "Server=localhost,1433;Database=JamDbTests;User=sa;Password=Password1*;TrustServerCertificate=true;",
+                ["Security:Jwt:Audience"] = "account",
+                ["Security:Jwt:Issuer"] = "http://localhost:18080/realms/jam-auth",
+                ["Security:Jwt:MetadataAddress"] = "http://localhost:18080/realms/jam-auth/.well-known/openid-configuration",
+                ["Security:Jwt:RequireHttpsMetadata"] = "false",
+                ["Security:Jwt:ValidateAudience"] = "true",
+                ["Security:Jwt:ValidateIssuer"] = "true",
+                ["Security:Jwt:ValidateLifetime"] = "true",
+                ["Security:Keycloak:BaseUrl"] = "http://localhost:18080",
+                ["Security:Keycloak:Realm"] = "jam-auth",
+                ["Security:Keycloak:AdminClientId"] = "jam-auth-admin",
+                ["Security:Keycloak:AdminClientSecret"] = "test-keycloak-client-secret",
+                ["Integrations:Stripe:PublishableKey"] = "pk_test_123",
+                ["Integrations:Stripe:SecretKey"] = "sk_test_123",
+                ["Integrations:Stripe:WebhookSecret"] = TestConstants.TestStripeWebhookSecret,
+                ["Integrations:Stripe:ReturnUrl"] = "http://localhost:5173/app/journals",
+                ["Ai:OpenAi:ApiKey"] = "test-openai-api-key",
+                ["Ai:OpenAi:ModelName"] = "gpt-4o-mini",
+                ["Cors:AllowedOrigins:0"] = "http://localhost:5173"
             });
         });
 

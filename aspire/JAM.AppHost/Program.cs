@@ -11,6 +11,6 @@ builder.AddProject<Projects.JAM_API>("jam-api")
     .WaitFor(sql)
     .WithReference(keycloak)
     .WaitFor(keycloak)
-    .WithEnvironment("Authentication__MetadataAddress", "http://localhost:18080/realms/jam-auth/.well-known/openid-configuration");
+    .WithEnvironment("Security__Jwt__MetadataAddress", "http://localhost:18080/realms/jam-auth/.well-known/openid-configuration");
 
 builder.Build().Run();

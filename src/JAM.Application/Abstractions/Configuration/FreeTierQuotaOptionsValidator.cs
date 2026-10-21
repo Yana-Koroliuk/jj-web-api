@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace JAM.Application.Abstractions.Quotas;
+namespace JAM.Application.Abstractions.Configuration;
 
 public sealed class FreeTierQuotaOptionsValidator : IValidateOptions<FreeTierQuotaOptions>
 {
