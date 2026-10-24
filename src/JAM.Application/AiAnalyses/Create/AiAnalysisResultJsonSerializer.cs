@@ -1,0 +1,82 @@
+﻿using JAM.Application.DTOs;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace JAM.Application.AiAnalyses.Create;
+
+public interface IAiAnalysisResultJsonSerializer
+{
+    string Serialize(AiAnalysisResultDto result);
+    bool TryDeserialize(string? json, out AiAnalysisResultDto? result);
+    AiAnalysisResultDto DeserializeOrFallback(string? json);
+}
+
+public sealed class AiAnalysisResultJsonSerializer : IAiAnalysisResultJsonSerializer
+{
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters =
+        {
+            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
+        }
+    };
+
+    public string Serialize(AiAnalysisResultDto result)
+    {
+        return JsonSerializer.Serialize(result, SerializerOptions);
+    }
+
+    public bool TryDeserialize(string? json, out AiAnalysisResultDto? result)
+    {
+        result = null;
+
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            result = JsonSerializer.Deserialize<AiAnalysisResultDto>(json, SerializerOptions);
+            return result is not null;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    public AiAnalysisResultDto DeserializeOrFallback(string? json)
+    {
+        if (TryDeserialize(json, out var result) && result is not null)
+        {
+            return NormalizeMeta(result);
+        }
+
+        return new AiAnalysisResultDto(
+            Opening: string.Empty,
+            Summary: string.Empty,
+            Insights: [],
+            Recommendations: [],
+            Closing: string.Empty,
+            Quote: null,
+            Mood: AiAnalysisMood.Neutral,
+            Meta: new AiAnalysisMetaDto(AiAnalysisGenerationStatus.Unavailable));
+    }
+
+    private static AiAnalysisResultDto NormalizeMeta(AiAnalysisResultDto result)
+    {
+        var existingMeta = result.Meta;
+        if (existingMeta is null)
+        {
+            return result with
+            {
+                Meta = new AiAnalysisMetaDto(AiAnalysisGenerationStatus.Ready)
+            };
+        }
+
+        return result;
+    }
+}

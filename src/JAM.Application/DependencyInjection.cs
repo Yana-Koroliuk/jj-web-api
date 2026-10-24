@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using JAM.Application.AiAnalyses.Create;
 using JAM.Application.Abstractions.Behaviors;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Quotas;
@@ -34,6 +35,10 @@ public static class DependencyInjection
                 .WithScopedLifetime());
 
         services.AddScoped<IUserQuotaSnapshotService, UserQuotaSnapshotService>();
+        services.AddScoped<IAiAnalysisPromptBuilder, AiAnalysisPromptBuilder>();
+        services.AddScoped<IAiAnalysisFallbackFactory, AiAnalysisFallbackFactory>();
+        services.AddScoped<IAiAnalysisResultJsonSerializer, AiAnalysisResultJsonSerializer>();
+        services.AddScoped<IAiAnalysisGenerationService, AiAnalysisGenerationService>();
 
         services.Decorate(typeof(ICommandHandler<,>), typeof(QuotasDecorator.CommandHandler<,>));
         services.Decorate(typeof(ICommandHandler<>), typeof(QuotasDecorator.CommandBaseHandler<>));

@@ -8,7 +8,7 @@ public class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnalysis>
 {
     public void Configure(EntityTypeBuilder<AiAnalysis> builder)
     {
-        builder.Property(p => p.Insights).HasMaxLength(5000);
+        builder.Property(p => p.ResultJson).HasMaxLength(20000);
 
         builder.Property(p => p.Snapshot).HasMaxLength(5000);
 

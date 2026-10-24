@@ -59,12 +59,266 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.NotNull(createdAnalysis);
         Assert.Equal(command.JournalItemId, createdAnalysis?.JournalItemId);
         Assert.Equal(command.AiPersonaId, createdAnalysis?.AiPersonaId);
-        Assert.False(string.IsNullOrEmpty(createdAnalysis?.Insights));
+        Assert.False(string.IsNullOrEmpty(createdAnalysis?.ResultJson));
+        Assert.NotNull(createdAnalysis?.ResultJson);
+
+        var createdResult = ParseResult(createdAnalysis!.ResultJson);
+        AssertMeta(createdResult, "ready");
+        AssertHasEvidenceInsight(createdResult);
 
         var quotaUsageCount = await DbContext.AiAnalysisQuotaUsages
             .AsNoTracking()
             .CountAsync(x => x.UserId == Guid.Parse(TestConstants.TestUserId));
         Assert.Equal(1, quotaUsageCount);
+    }
+
+    [Fact]
+    public async Task Create_Should_RetryAndPersistStructuredResult_When_FirstResponseIsMalformed()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Retry Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Today felt intense. [FORCE_INVALID_JSON_ONCE_THEN_VALID]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        var result = ParseResult(created.ResultJson);
+        Assert.True(result.TryGetProperty("opening", out var opening) && !string.IsNullOrWhiteSpace(opening.GetString()));
+        Assert.True(result.TryGetProperty("summary", out var summary) && !string.IsNullOrWhiteSpace(summary.GetString()));
+        Assert.True(result.TryGetProperty("insights", out var insights) && insights.GetArrayLength() >= 2);
+        Assert.True(result.TryGetProperty("recommendations", out var recommendations) && recommendations.GetArrayLength() >= 1);
+        Assert.True(result.TryGetProperty("mood", out var mood) && !string.IsNullOrWhiteSpace(mood.GetString()));
+        AssertHasEvidenceInsight(result);
+        AssertMeta(result, "ready");
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_ResponseIsAlwaysMalformed()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Fallback Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I am stuck today. [FORCE_INVALID_JSON_ALWAYS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        AssertEmptyResult(result);
+        AssertMeta(result, "limited");
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_ResponseIsEmpty()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Empty Response Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Unsure what to do next. [FORCE_EMPTY_RESPONSE_ALWAYS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        AssertEmptyResult(result);
+        AssertMeta(result, "limited");
+    }
+
+    [Fact]
+    public async Task Create_Should_ProduceInspiredStyleResult_When_PersonaTypeIsInspired()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Inspired Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I have too many priorities and I need focus.");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Steve Jobs",
+            type: AiPersonaType.Inspired,
+            voiceProfile: "Visionary, direct and design-obsessed.");
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.Equal("challenging", result.GetProperty("mood").GetString());
+        Assert.Contains("Great work is a thousand small refusals", result.GetProperty("quote").GetString(), StringComparison.Ordinal);
+        AssertHasEvidenceInsight(result);
+        AssertMeta(result, "ready");
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_EvidenceIsGenericAndNotAnchored()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Generic Evidence Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Я відчуваю тиск через дедлайн і відкладаю важливе рішення. [FORCE_GENERIC_EVIDENCE]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        AssertEmptyResult(result);
+        AssertMeta(result, "limited");
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_EvidenceIsMissing()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Missing Evidence Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I am avoiding an important decision and delaying communication. [FORCE_MISSING_EVIDENCE]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        AssertEmptyResult(result);
+        AssertMeta(result, "limited");
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_EvidenceIsStrongParaphrase()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Paraphrase Evidence Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Today I missed two deadlines and avoided opening the task board because it felt overwhelming. [FORCE_PARAPHRASE_EVIDENCE]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.True(result.TryGetProperty("opening", out var opening) && !string.IsNullOrWhiteSpace(opening.GetString()));
+        AssertHasEvidenceInsight(result);
+        AssertMeta(result, "ready");
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_EvidenceIsAnchoredInMultilingualEntry()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Multilingual Evidence Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Dziś czuję napięcie przed rozmową z zespołem i odkładam decyzję. [FORCE_MULTILINGUAL_EVIDENCE]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        AssertHasEvidenceInsight(result);
+        AssertMeta(result, "ready");
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_ProviderThrows()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Provider Exception Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        AssertEmptyResult(result);
+        AssertMeta(result, "limited");
+    }
+
+    [Fact]
+    public async Task Create_Should_NotPersistAnalysisOrQuota_When_RequestIsCanceled()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Canceled Request Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I need to slow down and prioritize. [FORCE_SLOW_STREAM_FOR_CANCELLATION]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+
+        using var cancellationSource = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Client.PostAsJsonAsync("/api/ai-analyses", command, cancellationSource.Token));
+
+        var userId = Guid.Parse(TestConstants.TestUserId);
+
+        var createdAnalysesCount = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .CountAsync(x => x.UserId == userId && x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id);
+        Assert.Equal(0, createdAnalysesCount);
+
+        var quotaUsageCount = await DbContext.AiAnalysisQuotaUsages
+            .AsNoTracking()
+            .CountAsync(x => x.UserId == userId);
+        Assert.Equal(0, quotaUsageCount);
     }
 
     [Fact]
@@ -480,5 +734,51 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         }
 
         return value.ToString();
+    }
+
+    private static JsonElement ParseResult(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.Clone();
+    }
+
+    private static void AssertHasEvidenceInsight(JsonElement result)
+    {
+        Assert.True(result.TryGetProperty("insights", out var insights));
+        Assert.True(insights.ValueKind == JsonValueKind.Array);
+
+        var hasEvidence = insights
+            .EnumerateArray()
+            .Any(insight =>
+                insight.TryGetProperty("evidenceFromText", out var evidence) &&
+                evidence.ValueKind == JsonValueKind.String &&
+                !string.IsNullOrWhiteSpace(evidence.GetString()));
+
+        Assert.True(hasEvidence);
+    }
+
+    private static void AssertEmptyResult(JsonElement result)
+    {
+        Assert.Equal(string.Empty, result.GetProperty("opening").GetString());
+        Assert.Equal(string.Empty, result.GetProperty("summary").GetString());
+        Assert.Equal(string.Empty, result.GetProperty("closing").GetString());
+        Assert.Equal(JsonValueKind.Array, result.GetProperty("insights").ValueKind);
+        Assert.Equal(0, result.GetProperty("insights").GetArrayLength());
+        Assert.Equal(JsonValueKind.Array, result.GetProperty("recommendations").ValueKind);
+        Assert.Equal(0, result.GetProperty("recommendations").GetArrayLength());
+        if (result.TryGetProperty("quote", out var quote))
+        {
+            Assert.Equal(JsonValueKind.Null, quote.ValueKind);
+        }
+        Assert.Equal("neutral", result.GetProperty("mood").GetString());
+    }
+
+    private static void AssertMeta(
+        JsonElement result,
+        string expectedGenerationStatus)
+    {
+        Assert.True(result.TryGetProperty("meta", out var meta));
+        Assert.True(meta.TryGetProperty("generationStatus", out var generationStatus));
+        Assert.Equal(expectedGenerationStatus, generationStatus.GetString());
     }
 }

@@ -13,6 +13,23 @@ namespace JAM.IntegrationTests.AiAnalyses;
 
 public class DeleteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
+    private const string StructuredResultJson = """
+        {
+          "opening": "Opening",
+          "summary": "Summary",
+          "insights": [
+            { "title": "Insight 1", "body": "Body 1", "emoji": "💡", "evidenceFromText": "Evidence 1" },
+            { "title": "Insight 2", "body": "Body 2", "emoji": "🧠", "evidenceFromText": null }
+          ],
+          "recommendations": [
+            { "title": "Recommendation 1", "body": "Recommendation body 1" }
+          ],
+          "closing": "Closing",
+          "quote": null,
+          "mood": "reflective"
+        }
+        """;
+
     [Fact]
     public async Task Delete_Should_RemoveAiAnalysis_When_AiAnalysisExists()
     {
@@ -49,7 +66,7 @@ public class DeleteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = journal.UserId,
-            Insights = "[Placeholder Insights]"
+            ResultJson = StructuredResultJson
         };
 
         await DbContext.AiAnalyses.AddAsync(aiAnalysis);
@@ -114,7 +131,7 @@ public class DeleteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Empty,
-            Insights = "[Placeholder Insights]"
+            ResultJson = StructuredResultJson
         };
 
         await DbContext.AiAnalyses.AddAsync(aiAnalysis);

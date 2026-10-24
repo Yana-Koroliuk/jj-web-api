@@ -4,7 +4,7 @@ public record AiAnalysisDto(
     int Id,
     int JournalItemId,
     int AiPersonaId,
-    string Insights,
+    AiAnalysisResultDto Result,
     string Snapshot,
     bool IsFavorite,
     DateTimeOffset CreatedOn,

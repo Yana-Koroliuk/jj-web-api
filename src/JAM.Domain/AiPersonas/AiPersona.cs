@@ -10,6 +10,7 @@ public class AiPersona : AuditableEntity
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string? Characteristics { get; set; }
+    public string? VoiceProfile { get; set; }
     public string AvatarSource { get; set; } = string.Empty;
     public int AdoptionCount { get; set; }
     public AiPersonaType Type { get; set; } = AiPersonaType.Custom;

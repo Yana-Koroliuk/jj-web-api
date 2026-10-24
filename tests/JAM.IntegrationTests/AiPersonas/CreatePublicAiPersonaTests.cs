@@ -20,6 +20,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
             Name = "System Mentor",
             Description = "Public mentor created by admin",
             Characteristics = "Strategic,Pragmatic",
+            VoiceProfile = "Direct and systems-focused",
             AvatarSource = "lucidicon:Sparkles",
             Type = AiPersonaType.Archetype.ToString(),
         };
@@ -41,6 +42,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
         Assert.Equal(EntityStatus.Active, createdMentor.Status);
         Assert.Equal(Guid.Empty, createdMentor.UserId);
         Assert.Equal("system", createdMentor.CreatedBy);
+        Assert.Equal("Direct and systems-focused", createdMentor.VoiceProfile);
     }
 
     [Fact]
@@ -125,6 +127,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
             Name = "Updated Mentor",
             Description = "Updated description",
             Characteristics = "Focused,Clear",
+            VoiceProfile = "Calm, precise and practical",
             AvatarSource = "lucidicon:Bot",
             Visibility = AiPersonaVisibility.Public.ToString(),
         };
@@ -137,6 +140,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
             .AsNoTracking()
             .SingleAsync(x => x.Id == mentor.Id);
         Assert.Equal(AiPersonaVisibility.Private, updatedMentor.Visibility);
+        Assert.Equal("Calm, precise and practical", updatedMentor.VoiceProfile);
     }
 
     [Fact]

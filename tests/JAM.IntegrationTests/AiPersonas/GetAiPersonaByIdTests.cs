@@ -12,7 +12,10 @@ public class GetAiPersonaByIdTests(CustomWebApplicationFactory factory) : BaseIn
     [Fact]
     public async Task GetById_Should_ReturnAiPersona_When_AiPersonaExists()
     {
-        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, name: "Coach");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Coach",
+            voiceProfile: "Reflective and grounded");
 
         var response = await Client.GetAsync($"/api/ai-personas/{aiPersona.Id}");
 
@@ -22,6 +25,7 @@ public class GetAiPersonaByIdTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.NotNull(dto);
         Assert.Equal(aiPersona.Id, dto.Id);
         Assert.Equal(aiPersona.Name, dto.Name);
+        Assert.Equal("Reflective and grounded", dto.VoiceProfile);
     }
 
     [Fact]

@@ -5,7 +5,13 @@ using JAM.Domain.AiPersonas;
 
 namespace JAM.Application.AiPersonas.Create;
 
-public record CreateAiPersonaCommand(string Name, string Description, string? Characteristics, string AvatarSource, string Type) : ICommand<int>;
+public record CreateAiPersonaCommand(
+    string Name,
+    string Description,
+    string? Characteristics,
+    string AvatarSource,
+    string Type,
+    string? VoiceProfile = null) : ICommand<int>;
 
 public class CreateAiPersonaCommandHandler(IApplicationDbContext context, IUserContext userContext) : ICommandHandler<CreateAiPersonaCommand, int>
 {
@@ -17,6 +23,7 @@ public class CreateAiPersonaCommandHandler(IApplicationDbContext context, IUserC
             Name = request.Name,
             Description = request.Description,
             Characteristics = request.Characteristics,
+            VoiceProfile = request.VoiceProfile,
             AvatarSource = request.AvatarSource,
             Type = Enum.Parse<AiPersonaType>(request.Type, ignoreCase: true),
             Visibility = AiPersonaVisibility.Private,

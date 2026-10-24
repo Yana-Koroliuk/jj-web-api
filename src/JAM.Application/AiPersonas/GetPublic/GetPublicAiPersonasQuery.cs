@@ -78,6 +78,7 @@ public class GetPublicAiPersonasQueryHandler(IApplicationDbContext context) : IQ
                 x.Name,
                 x.Description,
                 x.Characteristics,
+                x.VoiceProfile,
                 x.AvatarSource,
                 x.AdoptionCount,
                 x.Type.ToString(),

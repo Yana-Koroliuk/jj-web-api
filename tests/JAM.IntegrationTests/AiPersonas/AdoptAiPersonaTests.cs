@@ -18,6 +18,7 @@ public class AdoptAiPersonaTests(CustomWebApplicationFactory factory) : BaseInte
         var source = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Public Source",
+            voiceProfile: "Stoic and concise",
             type: AiPersonaType.Archetype,
             visibility: AiPersonaVisibility.Public,
             status: EntityStatus.Active,
@@ -34,6 +35,7 @@ public class AdoptAiPersonaTests(CustomWebApplicationFactory factory) : BaseInte
         Assert.Equal(TestDataSeeder.TestUserGuid, adopted.UserId);
         Assert.Equal(AiPersonaVisibility.Private, adopted.Visibility);
         Assert.Equal(source.Name, adopted.Name);
+        Assert.Equal(source.VoiceProfile, adopted.VoiceProfile);
 
         var updatedSource = await DbContext.AiPersonas.AsNoTracking().SingleAsync(x => x.Id == source.Id);
         Assert.Equal(1, updatedSource.AdoptionCount);

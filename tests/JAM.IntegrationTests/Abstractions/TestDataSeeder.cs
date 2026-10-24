@@ -79,6 +79,7 @@ internal static class TestDataSeeder
         string name = "Persona",
         string description = "Persona description",
         string? characteristics = "Calm",
+        string? voiceProfile = null,
         string avatarSource = "icon:Bot",
         AiPersonaType type = AiPersonaType.Custom,
         AiPersonaVisibility visibility = AiPersonaVisibility.Private,
@@ -91,6 +92,7 @@ internal static class TestDataSeeder
             Name = name,
             Description = description,
             Characteristics = characteristics,
+            VoiceProfile = voiceProfile,
             AvatarSource = avatarSource,
             Type = type,
             Visibility = visibility,
@@ -108,13 +110,30 @@ internal static class TestDataSeeder
         int aiPersonaId,
         string insights = "Insights")
     {
+        var resultJson = $$"""
+            {
+              "opening": "Reflective opening",
+              "summary": "{{insights}}",
+              "insights": [
+                { "title": "Insight 1", "body": "Body 1", "emoji": "💡", "evidenceFromText": "Evidence 1" },
+                { "title": "Insight 2", "body": "Body 2", "emoji": "🧠", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "title": "Recommendation 1", "body": "Action body." }
+              ],
+              "closing": "A grounded closing line.",
+              "quote": "A short quote.",
+              "mood": "reflective"
+            }
+            """;
+
         var aiAnalysis = new AiAnalysis
         {
             UserId = TestUserGuid,
             JournalItemId = journalItemId,
             AiPersonaId = aiPersonaId,
             Snapshot = "Snapshot",
-            Insights = insights
+            ResultJson = resultJson
         };
 
         await dbContext.AiAnalyses.AddAsync(aiAnalysis);
