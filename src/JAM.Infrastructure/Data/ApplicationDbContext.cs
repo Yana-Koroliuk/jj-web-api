@@ -1,5 +1,6 @@
-﻿using JAM.Application.Abstractions.Data;
+using JAM.Application.Abstractions.Data;
 using JAM.Domain.Abstractions;
+using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -19,6 +20,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     public DbSet<AiAnalysis> AiAnalyses => Set<AiAnalysis>();
     public DbSet<AiAnalysisQuotaUsage> AiAnalysisQuotaUsages => Set<AiAnalysisQuotaUsage>();
+    public DbSet<ActionItem> ActionItems => Set<ActionItem>();
     public DbSet<AiPersona> AiPersonas => Set<AiPersona>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();

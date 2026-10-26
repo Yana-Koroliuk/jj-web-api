@@ -52,7 +52,7 @@ public sealed class AiAnalysisResultJsonSerializer : IAiAnalysisResultJsonSerial
     {
         if (TryDeserialize(json, out var result) && result is not null)
         {
-            return NormalizeMeta(result);
+            return NormalizeResult(result);
         }
 
         return new AiAnalysisResultDto(
@@ -66,17 +66,21 @@ public sealed class AiAnalysisResultJsonSerializer : IAiAnalysisResultJsonSerial
             Meta: new AiAnalysisMetaDto(AiAnalysisGenerationStatus.Unavailable));
     }
 
-    private static AiAnalysisResultDto NormalizeMeta(AiAnalysisResultDto result)
+    private static AiAnalysisResultDto NormalizeResult(AiAnalysisResultDto result)
     {
-        var existingMeta = result.Meta;
-        if (existingMeta is null)
+        var normalizedResult = result with
         {
-            return result with
+            Recommendations = result.Recommendations ?? []
+        };
+
+        if (normalizedResult.Meta is null)
+        {
+            return normalizedResult with
             {
                 Meta = new AiAnalysisMetaDto(AiAnalysisGenerationStatus.Ready)
             };
         }
 
-        return result;
+        return normalizedResult;
     }
 }

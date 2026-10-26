@@ -1,5 +1,6 @@
 using JAM.Domain.Abstractions;
 using JAM.Domain.Abstractions.Constants;
+using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -143,6 +144,29 @@ internal static class TestDataSeeder
         });
         await dbContext.SaveChangesAsync();
         return aiAnalysis;
+    }
+
+    public static async Task<ActionItem> AddActionItemAsync(
+        ApplicationDbContext dbContext,
+        int journalItemId,
+        int aiAnalysisId,
+        int recommendationIndex,
+        string content = "Action item content",
+        bool isCompleted = false)
+    {
+        var actionItem = new ActionItem
+        {
+            UserId = TestUserGuid,
+            JournalItemId = journalItemId,
+            AiAnalysisId = aiAnalysisId,
+            RecommendationIndex = recommendationIndex,
+            Content = content,
+            IsCompleted = isCompleted
+        };
+
+        await dbContext.ActionItems.AddAsync(actionItem);
+        await dbContext.SaveChangesAsync();
+        return actionItem;
     }
 
     public static async Task GrantProFeatureAsync(ApplicationDbContext dbContext)

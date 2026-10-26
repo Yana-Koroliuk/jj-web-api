@@ -1,4 +1,5 @@
 ﻿using JAM.Domain.Abstractions;
+using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.Journals;
 using JAM.Domain.Tags;
@@ -17,4 +18,5 @@ public class JournalItem : AuditableEntity
     public Journal Journal { get; set; } = null!;
     public ICollection<Tag> Tags { get; set; } = [];
     public ICollection<AiAnalysis> AiAnalyses { get; set; } = [];
+    public ICollection<ActionItem> ActionItems { get; set; } = [];
 }

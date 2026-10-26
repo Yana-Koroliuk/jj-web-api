@@ -22,6 +22,63 @@ namespace JAM.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JAM.Domain.ActionItems.ActionItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AiAnalysisId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("JournalItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("RecommendationIndex")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AiAnalysisId");
+
+                    b.HasIndex("JournalItemId");
+
+                    b.HasIndex("UserId", "JournalItemId");
+
+                    b.HasIndex("UserId", "AiAnalysisId", "RecommendationIndex")
+                        .IsUnique();
+
+                    b.ToTable("ActionItems");
+                });
+
             modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysis", b =>
                 {
                     b.Property<int>("Id")
@@ -426,6 +483,25 @@ namespace JAM.Infrastructure.Migrations
                     b.ToTable("JournalItemTag");
                 });
 
+            modelBuilder.Entity("JAM.Domain.ActionItems.ActionItem", b =>
+                {
+                    b.HasOne("JAM.Domain.AiAnalyses.AiAnalysis", "AiAnalysis")
+                        .WithMany()
+                        .HasForeignKey("AiAnalysisId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JAM.Domain.JournalItems.JournalItem", "JournalItem")
+                        .WithMany("ActionItems")
+                        .HasForeignKey("JournalItemId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("AiAnalysis");
+
+                    b.Navigation("JournalItem");
+                });
+
             modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysis", b =>
                 {
                     b.HasOne("JAM.Domain.AiPersonas.AiPersona", "AiPersona")
@@ -485,6 +561,8 @@ namespace JAM.Infrastructure.Migrations
 
             modelBuilder.Entity("JAM.Domain.JournalItems.JournalItem", b =>
                 {
+                    b.Navigation("ActionItems");
+
                     b.Navigation("AiAnalyses");
                 });
 

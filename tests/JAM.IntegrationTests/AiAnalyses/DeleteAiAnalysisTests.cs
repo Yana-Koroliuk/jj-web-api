@@ -146,4 +146,24 @@ public class DeleteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.Equal("Not Found", problemDetails?.Title);
         Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
     }
+
+    [Fact]
+    public async Task Delete_Should_DeleteLinkedActionItems_When_AiAnalysisExists()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: "Entry content", contentJson: "{}");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, name: "Mentor", description: "desc");
+        var aiAnalysis = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id);
+        var actionItem = await TestDataSeeder.AddActionItemAsync(DbContext, journalItem.Id, aiAnalysis.Id, recommendationIndex: 0, content: "Follow up");
+
+        var response = await Client.DeleteAsync($"/api/ai-analyses/{aiAnalysis.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        var deletedAnalysis = await DbContext.AiAnalyses.AsNoTracking().FirstOrDefaultAsync(a => a.Id == aiAnalysis.Id);
+        Assert.Null(deletedAnalysis);
+
+        var deletedActionItem = await DbContext.ActionItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == actionItem.Id);
+        Assert.Null(deletedActionItem);
+    }
 }

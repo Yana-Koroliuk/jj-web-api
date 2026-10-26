@@ -1,4 +1,5 @@
-﻿using JAM.Domain.AiAnalyses;
+using JAM.Domain.ActionItems;
+using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
@@ -12,6 +13,7 @@ public interface IApplicationDbContext
 {
     DbSet<AiAnalysis> AiAnalyses { get; }
     DbSet<AiAnalysisQuotaUsage> AiAnalysisQuotaUsages { get; }
+    DbSet<ActionItem> ActionItems { get; }
     DbSet<AiPersona> AiPersonas { get; }
     DbSet<Journal> Journals { get; }
     DbSet<JournalItem> JournalItems { get; }
