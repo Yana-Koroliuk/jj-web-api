@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 
 namespace JAM.IntegrationTests.ActionItems;
 
@@ -262,12 +263,31 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
             AiPersonaId = aiPersona.Id,
             UserId = TestDataSeeder.TestUserGuid,
             Snapshot = "Snapshot",
-            ResultJson = resultJson
+            ResultJson = EnsureReadyMeta(resultJson)
         };
 
         await DbContext.AiAnalyses.AddAsync(aiAnalysis);
         await DbContext.SaveChangesAsync();
 
         return aiAnalysis;
+    }
+
+    private static string EnsureReadyMeta(string resultJson)
+    {
+        var jsonNode = JsonNode.Parse(resultJson)?.AsObject();
+        if (jsonNode is null)
+        {
+            return resultJson;
+        }
+
+        if (jsonNode["meta"] is null)
+        {
+            jsonNode["meta"] = new JsonObject
+            {
+                ["generationStatus"] = "ready"
+            };
+        }
+
+        return jsonNode.ToJsonString();
     }
 }

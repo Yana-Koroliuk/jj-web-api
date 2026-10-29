@@ -292,6 +292,118 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
+    public async Task Create_Should_NotMarkLimitedAnalysisAsFavorite_When_RequestAsksForFavorite()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Limited Favorite Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, true);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id)
+            .ToListAsync();
+
+        Assert.Single(analyses);
+        Assert.Equal(createdId, analyses[0].Id);
+        Assert.False(analyses[0].IsFavorite);
+    }
+
+    [Fact]
+    public async Task Create_Should_RemoveOlderLimitedAnalyses_When_NewAnalysisIsLimited()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Limited Cleanup Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+
+        var firstResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+
+        var firstCreatedId = await firstResponse.Content.ReadFromJsonAsync<int>();
+
+        var secondResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+        Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
+
+        var secondCreatedId = await secondResponse.Content.ReadFromJsonAsync<int>();
+        Assert.NotEqual(firstCreatedId, secondCreatedId);
+
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id)
+            .ToListAsync();
+
+        Assert.Single(analyses);
+        Assert.Equal(secondCreatedId, analyses[0].Id);
+        Assert.Equal("limited", ParseResult(analyses[0].ResultJson).GetProperty("meta").GetProperty("generationStatus").GetString());
+    }
+
+    [Fact]
+    public async Task Create_Should_RemoveOlderLimitedAnalyses_When_NewAnalysisIsReady()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Ready Cleanup Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Today felt calm and focused.");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        await DbContext.AiAnalyses.AddAsync(new JAM.Domain.AiAnalyses.AiAnalysis
+        {
+            JournalItemId = journalItem.Id,
+            AiPersonaId = aiPersona.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            Snapshot = journalItem.ContentPlain,
+            IsFavorite = true,
+            ResultJson = """
+                {
+                  "opening": "",
+                  "summary": "",
+                  "insights": [],
+                  "recommendations": [],
+                  "closing": "",
+                  "quote": null,
+                  "mood": "neutral",
+                  "meta": {
+                    "generationStatus": "limited"
+                  }
+                }
+                """
+        });
+        await DbContext.SaveChangesAsync();
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id)
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+
+        Assert.Single(analyses);
+        Assert.Equal(createdId, analyses[0].Id);
+        Assert.True(analyses[0].IsFavorite);
+        Assert.Equal("ready", ParseResult(analyses[0].ResultJson).GetProperty("meta").GetProperty("generationStatus").GetString());
+    }
+
+    [Fact]
     public async Task Create_Should_NotPersistAnalysisOrQuota_When_RequestIsCanceled()
     {
         var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Canceled Request Journal");
@@ -719,6 +831,139 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.NotNull(problemDetails);
         Assert.Equal("Validation Error", problemDetails?.Title);
         Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+    }
+
+    [Fact]
+    public async Task Create_Should_ClearPreviousFavorite_When_NewAnalysisIsCreatedAsFavorite()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Favorite Reset Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var originalFavorite = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "favorite", isFavorite: true);
+        await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "secondary");
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, true);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id)
+            .ToListAsync();
+
+        var favoriteAnalyses = analyses.Where(x => x.IsFavorite).ToList();
+        Assert.Single(favoriteAnalyses);
+        Assert.Equal(createdId, favoriteAnalyses[0].Id);
+        Assert.Contains(analyses, x => x.Id == originalFavorite.Id && !x.IsFavorite);
+    }
+
+    [Fact]
+    public async Task Create_Should_KeepExistingFavorite_When_NewAnalysisIsCreatedAsNonFavorite()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Favorite Preserve Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var originalFavorite = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "favorite", isFavorite: true);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id)
+            .ToListAsync();
+
+        var favoriteAnalyses = analyses.Where(x => x.IsFavorite).ToList();
+        Assert.Single(favoriteAnalyses);
+        Assert.Equal(originalFavorite.Id, favoriteAnalyses[0].Id);
+        Assert.Contains(analyses, x => x.Id == createdId && !x.IsFavorite);
+    }
+
+    [Fact]
+    public async Task Create_Should_KeepLegacyFavorite_When_NewAnalysisIsNotReady()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Legacy Favorite Preserve Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var legacyFavorite = new JAM.Domain.AiAnalyses.AiAnalysis
+        {
+            JournalItemId = journalItem.Id,
+            AiPersonaId = aiPersona.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            Snapshot = journalItem.ContentPlain,
+            IsFavorite = true,
+            ResultJson = """
+                {
+                  "opening": "Opening",
+                  "summary": "Summary",
+                  "insights": [],
+                  "recommendations": [],
+                  "closing": "Closing",
+                  "quote": null,
+                  "mood": "neutral"
+                }
+                """
+        };
+
+        await DbContext.AiAnalyses.AddAsync(legacyFavorite);
+        await DbContext.SaveChangesAsync();
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id)
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+
+        Assert.Equal(2, analyses.Count);
+        Assert.Contains(analyses, x => x.Id == legacyFavorite.Id && x.IsFavorite);
+        Assert.Contains(analyses, x => x.Id == createdId && !x.IsFavorite);
+    }
+
+    [Fact]
+    public async Task Create_Should_PromoteNewAnalysis_When_NoFavoriteExists()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Favorite Promote Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "first");
+        await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "second");
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id)
+            .ToListAsync();
+
+        var favoriteAnalyses = analyses.Where(x => x.IsFavorite).ToList();
+        Assert.Single(favoriteAnalyses);
+        Assert.Equal(createdId, favoriteAnalyses[0].Id);
     }
 
     private static string? GetExtensionValue(ProblemDetails problemDetails, string key)

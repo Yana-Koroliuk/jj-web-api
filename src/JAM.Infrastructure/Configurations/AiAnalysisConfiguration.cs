@@ -12,6 +12,12 @@ public class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnalysis>
 
         builder.Property(p => p.Snapshot).HasMaxLength(5000);
 
+        builder.HasIndex(p => p.JournalItemId);
+
+        builder.HasIndex(p => new { p.JournalItemId, p.UserId })
+            .HasFilter("[IsFavorite] = 1")
+            .IsUnique();
+
         builder.HasOne(p => p.JournalItem)
             .WithMany(j => j.AiAnalyses)
             .HasForeignKey(p => p.JournalItemId)

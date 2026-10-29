@@ -109,7 +109,8 @@ internal static class TestDataSeeder
         ApplicationDbContext dbContext,
         int journalItemId,
         int aiPersonaId,
-        string insights = "Insights")
+        string insights = "Insights",
+        bool isFavorite = false)
     {
         var resultJson = $$"""
             {
@@ -124,7 +125,10 @@ internal static class TestDataSeeder
               ],
               "closing": "A grounded closing line.",
               "quote": "A short quote.",
-              "mood": "reflective"
+              "mood": "reflective",
+              "meta": {
+                "generationStatus": "ready"
+              }
             }
             """;
 
@@ -134,7 +138,8 @@ internal static class TestDataSeeder
             JournalItemId = journalItemId,
             AiPersonaId = aiPersonaId,
             Snapshot = "Snapshot",
-            ResultJson = resultJson
+            ResultJson = resultJson,
+            IsFavorite = isFavorite
         };
 
         await dbContext.AiAnalyses.AddAsync(aiAnalysis);

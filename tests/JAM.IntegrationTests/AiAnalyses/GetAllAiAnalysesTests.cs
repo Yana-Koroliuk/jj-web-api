@@ -220,7 +220,10 @@ public class GetAllAiAnalysesTests(CustomWebApplicationFactory factory) : BaseIn
               ],
               "closing": "Closing",
               "quote": null,
-              "mood": "reflective"
+              "mood": "reflective",
+              "meta": {
+                "generationStatus": "ready"
+              }
             }
             """;
     }

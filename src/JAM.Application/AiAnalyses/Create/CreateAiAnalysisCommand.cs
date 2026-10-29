@@ -26,6 +26,7 @@ public class CreateAiAnalysisCommandHandler(
         var journalItem = await GetJournalItemAsync(request.JournalItemId, cancellationToken);
         var aiPersona = await GetAiPersonaAsync(request.AiPersonaId, cancellationToken);
         var previousEntries = await GetPreviousEntriesAsync(journalItem, cancellationToken);
+        var hasFavorite = await HasFavoriteAnalysisAsync(request.JournalItemId, cancellationToken);
 
         var generationOutcome = await generationService.GenerateAsync(
             journalItem,
@@ -39,6 +40,9 @@ public class CreateAiAnalysisCommandHandler(
         };
 
         var resultJson = resultJsonSerializer.Serialize(analysisResult);
+        var shouldBeFavorite =
+            generationOutcome.GenerationStatus == AiAnalysisGenerationStatus.Ready &&
+            (request.IsFavorite || !hasFavorite);
 
         var aiAnalysis = new AiAnalysis
         {
@@ -47,7 +51,7 @@ public class CreateAiAnalysisCommandHandler(
             UserId = userContext.UserId,
             ResultJson = resultJson,
             Snapshot = journalItem.ContentPlain,
-            IsFavorite = request.IsFavorite,
+            IsFavorite = false,
         };
 
         context.AiAnalyses.Add(aiAnalysis);
@@ -58,7 +62,62 @@ public class CreateAiAnalysisCommandHandler(
 
         await context.SaveChangesAsync(cancellationToken);
 
+        await RemoveStaleNonReadyAnalysesAsync(aiAnalysis.Id, request, cancellationToken);
+
+        if (shouldBeFavorite)
+        {
+            await context.AiAnalyses
+                .Where(x =>
+                    x.JournalItemId == request.JournalItemId &&
+                    x.UserId == userContext.UserId &&
+                    (x.Id == aiAnalysis.Id || x.IsFavorite))
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(
+                        x => x.IsFavorite,
+                        x => x.Id == aiAnalysis.Id),
+                    cancellationToken);
+        }
+
         return aiAnalysis.Id;
+    }
+
+    private async Task RemoveStaleNonReadyAnalysesAsync(
+        int createdAnalysisId,
+        CreateAiAnalysisCommand request,
+        CancellationToken cancellationToken)
+    {
+        var relatedAnalyses = await context.AiAnalyses
+            .AsNoTracking()
+            .Where(x =>
+                x.UserId == userContext.UserId &&
+                x.JournalItemId == request.JournalItemId &&
+                x.AiPersonaId == request.AiPersonaId)
+            .Select(x => new
+            {
+                x.Id,
+                x.ResultJson
+            })
+            .ToListAsync(cancellationToken);
+
+        var nonReadyIdsToDelete = relatedAnalyses
+            .Where(x => x.Id != createdAnalysisId && !IsReadyAnalysis(x.ResultJson))
+            .Select(x => x.Id)
+            .ToList();
+
+        if (nonReadyIdsToDelete.Count == 0)
+        {
+            return;
+        }
+
+        await context.AiAnalyses
+            .Where(x => nonReadyIdsToDelete.Contains(x.Id))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private bool IsReadyAnalysis(string resultJson)
+    {
+        var result = resultJsonSerializer.DeserializeOrFallback(resultJson);
+        return result.Meta?.GenerationStatus == AiAnalysisGenerationStatus.Ready;
     }
 
     private async Task<JournalItem> GetJournalItemAsync(int journalItemId, CancellationToken cancellationToken)
@@ -110,5 +169,19 @@ public class CreateAiAnalysisCommandHandler(
             .OrderByDescending(x => x.CreatedOn)
             .Take(PreviousEntriesLimit)
             .ToListAsync(cancellationToken);
+    }
+
+    private async Task<bool> HasFavoriteAnalysisAsync(int journalItemId, CancellationToken cancellationToken)
+    {
+        var favoriteResults = await context.AiAnalyses
+            .AsNoTracking()
+            .Where(x =>
+                x.JournalItemId == journalItemId &&
+                x.UserId == userContext.UserId &&
+                x.IsFavorite)
+            .Select(x => x.ResultJson)
+            .ToListAsync(cancellationToken);
+
+        return favoriteResults.Any(IsReadyAnalysis);
     }
 }

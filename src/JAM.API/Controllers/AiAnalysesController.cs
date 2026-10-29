@@ -4,6 +4,7 @@ using JAM.Application.AiAnalyses.Create;
 using JAM.Application.AiAnalyses.Delete;
 using JAM.Application.AiAnalyses.Get;
 using JAM.Application.AiAnalyses.GetById;
+using JAM.Application.AiAnalyses.SetFavorite;
 using JAM.Application.DTOs;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,7 @@ namespace JAM.API.Controllers;
 public class AiAnalysesController(
     ICommandHandler<CreateAiAnalysisCommand, int> createHandler,
     ICommandHandler<ConvertRecommendationToActionItemCommand, ActionItemDto> convertRecommendationHandler,
+    ICommandHandler<SetFavoriteAiAnalysisCommand, int> setFavoriteHandler,
     IQueryHandler<GetAiAnalysesQuery, List<AiAnalysisDto>> getAllHandler,
     IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto> getByIdHandler,
     ICommandHandler<DeleteAiAnalysisCommand> deleteHandler) : ApiController
@@ -34,6 +36,13 @@ public class AiAnalysesController(
     public async Task<IActionResult> GetById([FromRoute] int id, CancellationToken cancellationToken)
     {
         var result = await getByIdHandler.Handle(new GetAiAnalysisByIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPut("{id}/favorite")]
+    public async Task<IActionResult> SetFavorite([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await setFavoriteHandler.Handle(new SetFavoriteAiAnalysisCommand(id), cancellationToken);
         return Ok(result);
     }
 

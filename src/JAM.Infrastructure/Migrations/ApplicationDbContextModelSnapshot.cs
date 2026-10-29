@@ -130,6 +130,10 @@ namespace JAM.Infrastructure.Migrations
 
                     b.HasIndex("JournalItemId");
 
+                    b.HasIndex("JournalItemId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[IsFavorite] = 1");
+
                     b.ToTable("AiAnalyses");
                 });
 

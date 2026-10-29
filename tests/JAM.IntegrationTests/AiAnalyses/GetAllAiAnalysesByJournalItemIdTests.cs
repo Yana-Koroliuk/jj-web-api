@@ -244,7 +244,10 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
               ],
               "closing": "Closing",
               "quote": null,
-              "mood": "reflective"
+              "mood": "reflective",
+              "meta": {
+                "generationStatus": "ready"
+              }
             }
             """;
     }

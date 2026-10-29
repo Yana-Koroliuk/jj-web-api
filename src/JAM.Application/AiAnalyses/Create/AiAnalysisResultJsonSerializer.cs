@@ -55,6 +55,11 @@ public sealed class AiAnalysisResultJsonSerializer : IAiAnalysisResultJsonSerial
             return NormalizeResult(result);
         }
 
+        return CreateUnavailableResult();
+    }
+
+    private static AiAnalysisResultDto CreateUnavailableResult()
+    {
         return new AiAnalysisResultDto(
             Opening: string.Empty,
             Summary: string.Empty,
@@ -68,19 +73,14 @@ public sealed class AiAnalysisResultJsonSerializer : IAiAnalysisResultJsonSerial
 
     private static AiAnalysisResultDto NormalizeResult(AiAnalysisResultDto result)
     {
-        var normalizedResult = result with
+        if (result.Meta is null || !Enum.IsDefined(result.Meta.GenerationStatus))
+        {
+            return CreateUnavailableResult();
+        }
+
+        return result with
         {
             Recommendations = result.Recommendations ?? []
         };
-
-        if (normalizedResult.Meta is null)
-        {
-            return normalizedResult with
-            {
-                Meta = new AiAnalysisMetaDto(AiAnalysisGenerationStatus.Ready)
-            };
-        }
-
-        return normalizedResult;
     }
 }
