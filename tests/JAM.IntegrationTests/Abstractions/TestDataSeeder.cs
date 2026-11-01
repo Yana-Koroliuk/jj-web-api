@@ -7,6 +7,7 @@ using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.Domain.Stripe;
 using JAM.Domain.Tags;
+using JAM.Domain.UserPatterns;
 using JAM.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -172,6 +173,75 @@ internal static class TestDataSeeder
         await dbContext.ActionItems.AddAsync(actionItem);
         await dbContext.SaveChangesAsync();
         return actionItem;
+    }
+
+    public static async Task<UserPattern> AddUserPatternAsync(
+        ApplicationDbContext dbContext,
+        string title = "Pressure avoidance loop",
+        string summary = "Pressure tends to trigger hesitation.",
+        string? category = "focus",
+        UserPatternStatus status = UserPatternStatus.Active,
+        int confidenceScore = 84)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var pattern = new UserPattern
+        {
+            UserId = TestUserGuid,
+            Title = title,
+            Summary = summary,
+            Category = category,
+            Status = status,
+            ConfidenceScore = confidenceScore,
+            FirstSeenOn = now,
+            LastSeenOn = now,
+            EvidenceCount = 0,
+            PatternKey = title.Trim().ToLowerInvariant()
+        };
+
+        await dbContext.UserPatterns.AddAsync(pattern);
+        await dbContext.SaveChangesAsync();
+        return pattern;
+    }
+
+    public static async Task<UserPatternEvidence> AddUserPatternEvidenceAsync(
+        ApplicationDbContext dbContext,
+        int userPatternId,
+        int? journalItemId,
+        string excerpt = "Repeated evidence excerpt",
+        UserPatternSignalType signalType = UserPatternSignalType.ExactExcerpt,
+        int strength = 84)
+    {
+        var evidence = new UserPatternEvidence
+        {
+            UserPatternId = userPatternId,
+            JournalItemId = journalItemId,
+            Excerpt = excerpt,
+            SignalType = signalType,
+            Strength = strength
+        };
+
+        await dbContext.UserPatternEvidence.AddAsync(evidence);
+        await dbContext.SaveChangesAsync();
+
+        var pattern = await dbContext.UserPatterns.FirstAsync(x => x.Id == userPatternId);
+        pattern.EvidenceCount = await dbContext.UserPatternEvidence.CountAsync(x => x.UserPatternId == userPatternId);
+        await dbContext.SaveChangesAsync();
+
+        return evidence;
+    }
+
+    public static async Task<UserPatternQuotaUsage> AddUserPatternQuotaUsageAsync(
+        ApplicationDbContext dbContext,
+        Guid? userId = null)
+    {
+        var usage = new UserPatternQuotaUsage
+        {
+            UserId = userId ?? TestUserGuid
+        };
+
+        await dbContext.UserPatternQuotaUsages.AddAsync(usage);
+        await dbContext.SaveChangesAsync();
+        return usage;
     }
 
     public static async Task GrantProFeatureAsync(ApplicationDbContext dbContext)

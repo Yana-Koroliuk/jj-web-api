@@ -2,7 +2,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace JAM.Application.AiAnalyses.Create;
+namespace JAM.Application.AiAnalyses.Create.Analyses;
 
 public interface IAiAnalysisResultJsonSerializer
 {

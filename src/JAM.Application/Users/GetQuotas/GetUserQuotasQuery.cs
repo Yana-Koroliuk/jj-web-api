@@ -26,6 +26,11 @@ public sealed class GetUserQuotasQueryHandler(IUserQuotaSnapshotService quotaSna
                 UsedToday: snapshot.AiAnalysis.UsedToday,
                 PerDayMax: snapshot.AiAnalysis.PerDayMax,
                 ReachedDailyLimit: snapshot.AiAnalysis.ReachedDailyLimit,
-                ResetAtUtc: snapshot.AiAnalysis.ResetAtUtc));
+                ResetAtUtc: snapshot.AiAnalysis.ResetAtUtc),
+            UserPattern: new UserPatternQuotasDto(
+                UsedToday: snapshot.UserPattern.UsedToday,
+                PerDayMax: snapshot.UserPattern.PerDayMax,
+                ReachedDailyLimit: snapshot.UserPattern.ReachedDailyLimit,
+                ResetAtUtc: snapshot.UserPattern.ResetAtUtc));
     }
 }

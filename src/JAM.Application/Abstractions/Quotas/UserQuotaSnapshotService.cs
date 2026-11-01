@@ -63,6 +63,14 @@ public sealed class UserQuotaSnapshotService(
                 x.CreatedOn < resetAtUtc)
             .CountAsync(cancellationToken);
 
+        var userPatternsUsedToday = await context.UserPatternQuotaUsages
+            .AsNoTracking()
+            .Where(x =>
+                x.UserId == userContext.UserId &&
+                x.CreatedOn >= dayStartUtc &&
+                x.CreatedOn < resetAtUtc)
+            .CountAsync(cancellationToken);
+
         var aiPersona = new AiPersonaQuotaSnapshot(
             ActiveTotal: activeTotal,
             ActiveCustom: activeCustom,
@@ -77,9 +85,16 @@ public sealed class UserQuotaSnapshotService(
             ReachedDailyLimit: !isPro && analysesUsedToday >= limits.AiAnalysesPerDay,
             ResetAtUtc: resetAtUtc);
 
+        var userPattern = new UserPatternQuotaSnapshot(
+            UsedToday: userPatternsUsedToday,
+            PerDayMax: limits.UserPatternsPerDay,
+            ReachedDailyLimit: !isPro && userPatternsUsedToday >= limits.UserPatternsPerDay,
+            ResetAtUtc: resetAtUtc);
+
         return new UserQuotaSnapshot(
             UserHasPro: isPro,
             AiPersona: aiPersona,
-            AiAnalysis: aiAnalysis);
+            AiAnalysis: aiAnalysis,
+            UserPattern: userPattern);
     }
 }

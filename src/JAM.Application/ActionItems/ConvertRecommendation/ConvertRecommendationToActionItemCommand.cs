@@ -2,7 +2,7 @@ using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
-using JAM.Application.AiAnalyses.Create;
+using JAM.Application.AiAnalyses.Create.Analyses;
 using JAM.Application.DTOs;
 using JAM.Domain.ActionItems;
 using Microsoft.EntityFrameworkCore;

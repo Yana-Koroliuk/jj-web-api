@@ -5,6 +5,7 @@ using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.Domain.Stripe;
 using JAM.Domain.Tags;
+using JAM.Domain.UserPatterns;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.Abstractions.Data;
@@ -20,6 +21,9 @@ public interface IApplicationDbContext
     DbSet<StripeMapping> StripeMappings { get; }
     DbSet<StripeFeature> Features { get; }
     DbSet<Tag> Tags { get; }
+    DbSet<UserPattern> UserPatterns { get; }
+    DbSet<UserPatternEvidence> UserPatternEvidence { get; }
+    DbSet<UserPatternQuotaUsage> UserPatternQuotaUsages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

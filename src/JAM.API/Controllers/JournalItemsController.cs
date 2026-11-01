@@ -8,6 +8,7 @@ using JAM.Application.JournalItems.Get;
 using JAM.Application.JournalItems.GetById;
 using JAM.Application.JournalItems.UpdateContent;
 using JAM.Application.JournalItems.UpdateMetadata;
+using JAM.Application.UserPatterns.Create;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -18,6 +19,7 @@ public class JournalItemsController(
     IQueryHandler<GetJournalItemByIdQuery, JournalItemDto> getByIdHandler,
     IQueryHandler<GetAiAnalysesByJournalItemIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
     IQueryHandler<GetActionItemsByJournalItemIdQuery, List<ActionItemDto>> getActionItemsHandler,
+    ICommandHandler<CreateUserPatternsCommand, int> createUserPatternsHandler,
     ICommandHandler<UpdateJournalItemContentCommand, int> updateContentHandler,
     ICommandHandler<UpdateJournalItemMetadataCommand, int> updateMetadataHandler,
     ICommandHandler<DeleteJournalItemCommand> deleteHandler) : ApiController
@@ -55,6 +57,13 @@ public class JournalItemsController(
     public async Task<IActionResult> GetActionItems([FromRoute] int id, CancellationToken cancellationToken)
     {
         var result = await getActionItemsHandler.Handle(new GetActionItemsByJournalItemIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("{id}/user-patterns")]
+    public async Task<IActionResult> CreateUserPatterns([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await createUserPatternsHandler.Handle(new CreateUserPatternsCommand(id), cancellationToken);
         return Ok(result);
     }
 

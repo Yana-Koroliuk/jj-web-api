@@ -1,4 +1,4 @@
-﻿using JAM.Application.Abstractions.Quotas;
+using JAM.Application.Abstractions.Quotas;
 
 namespace JAM.Application.AiAnalyses.Create;
 

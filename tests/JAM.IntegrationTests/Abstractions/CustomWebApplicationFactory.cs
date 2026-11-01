@@ -48,6 +48,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 ["Integrations:Stripe:ReturnUrl"] = "http://localhost:5173/app/journals",
                 ["Ai:OpenAi:ApiKey"] = "test-openai-api-key",
                 ["Ai:OpenAi:ModelName"] = "gpt-4o-mini",
+                ["Quotas:FreeTier:AiAnalysesPerDay"] = "3",
+                ["Quotas:FreeTier:UserPatternsPerDay"] = "3",
+                ["Quotas:FreeTier:AiPersonasTotal"] = "3",
+                ["Quotas:FreeTier:AiPersonasCustom"] = "1",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:5173"
             });
         });

@@ -1,7 +1,9 @@
 ﻿using JAM.Application.AiAnalyses.Create;
+using JAM.Domain.Abstractions;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
+using JAM.Domain.UserPatterns;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -46,7 +48,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -73,6 +75,83 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
+    public async Task Create_Should_NotCreateUserPatterns_When_JournalContentContainsPatternMarkers()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Pattern Memory Journal");
+        await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "deadline backlog pressure hesitation planning loop returns every morning");
+        var currentEntry = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "deadline backlog pressure hesitation planning loop returns again tonight. [FORCE_PATTERN_VALID]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var response = await Client.PostAsJsonAsync(
+            "/api/ai-analyses",
+            new CreateAiAnalysisCommand(currentEntry.Id, aiPersona.Id));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var createdAnalysis = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var createdResult = ParseResult(createdAnalysis.ResultJson);
+        AssertMeta(createdResult, "ready");
+        Assert.Equal(0, await DbContext.UserPatterns.AsNoTracking().CountAsync());
+        Assert.Equal(0, await DbContext.UserPatternEvidence.AsNoTracking().CountAsync());
+    }
+
+    [Fact]
+    public async Task Create_Should_IncludeTopActiveUserPatterns_InAnalysisPrompt()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Pattern Prompt Journal");
+        var currentEntry = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "A focused entry that should still ignore stored patterns in the analysis prompt.");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+        var mostRecentPattern = await TestDataSeeder.AddUserPatternAsync(DbContext, title: "Pressure avoidance loop", status: UserPatternStatus.Active);
+        var secondPattern = await TestDataSeeder.AddUserPatternAsync(DbContext, title: "Meeting overcommit loop", status: UserPatternStatus.Active);
+        var thirdPattern = await TestDataSeeder.AddUserPatternAsync(DbContext, title: "Late-night context switching", status: UserPatternStatus.Active);
+        var olderPattern = await TestDataSeeder.AddUserPatternAsync(DbContext, title: "Morning planning drift", status: UserPatternStatus.Active);
+        var archivedPattern = await TestDataSeeder.AddUserPatternAsync(DbContext, title: "Archived pattern", status: UserPatternStatus.Archived);
+
+        var now = DateTimeOffset.UtcNow;
+        mostRecentPattern.LastSeenOn = now;
+        secondPattern.LastSeenOn = now.AddMinutes(-1);
+        thirdPattern.LastSeenOn = now.AddMinutes(-2);
+        olderPattern.LastSeenOn = now.AddMinutes(-3);
+        archivedPattern.LastSeenOn = now.AddMinutes(1);
+        await DbContext.SaveChangesAsync();
+
+        string? capturedPrompt = null;
+        FakeChatClient.OnAnalysisPromptBuilt = prompt => capturedPrompt = prompt;
+
+        try
+        {
+            var response = await Client.PostAsJsonAsync(
+                "/api/ai-analyses",
+                new CreateAiAnalysisCommand(currentEntry.Id, aiPersona.Id));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            FakeChatClient.OnAnalysisPromptBuilt = null;
+        }
+
+        Assert.NotNull(capturedPrompt);
+        Assert.Contains("## Known User Patterns", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Pressure avoidance loop", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Meeting overcommit loop", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Late-night context switching", capturedPrompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("Morning planning drift", capturedPrompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("Archived pattern", capturedPrompt, StringComparison.Ordinal);
+        Assert.Equal(3, capturedPrompt!.Split("- Title:").Length - 1);
+    }
+
+    [Fact]
     public async Task Create_Should_RetryAndPersistStructuredResult_When_FirstResponseIsMalformed()
     {
         var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Retry Journal");
@@ -82,7 +161,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "Today felt intense. [FORCE_INVALID_JSON_ONCE_THEN_VALID]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -110,7 +189,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "I am stuck today. [FORCE_INVALID_JSON_ALWAYS]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -133,7 +212,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "Unsure what to do next. [FORCE_EMPTY_RESPONSE_ALWAYS]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -160,7 +239,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             type: AiPersonaType.Inspired,
             voiceProfile: "Visionary, direct and design-obsessed.");
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -185,7 +264,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "Я відчуваю тиск через дедлайн і відкладаю важливе рішення. [FORCE_GENERIC_EVIDENCE]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -208,7 +287,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "I am avoiding an important decision and delaying communication. [FORCE_MISSING_EVIDENCE]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -231,7 +310,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "Today I missed two deadlines and avoided opening the task board because it felt overwhelming. [FORCE_PARAPHRASE_EVIDENCE]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -255,7 +334,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "Dziś czuję napięcie przed rozmową z zespołem i odkładam decyzję. [FORCE_MULTILINGUAL_EVIDENCE]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -278,7 +357,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -292,7 +371,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Create_Should_NotMarkLimitedAnalysisAsFavorite_When_RequestAsksForFavorite()
+    public async Task Create_Should_NotMarkLimitedAnalysisAsFavorite_When_NewAnalysisIsLimited()
     {
         var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Limited Favorite Journal");
         var journalItem = await TestDataSeeder.AddJournalItemAsync(
@@ -301,7 +380,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, true);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -316,6 +395,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.Single(analyses);
         Assert.Equal(createdId, analyses[0].Id);
         Assert.False(analyses[0].IsFavorite);
+        Assert.DoesNotContain(analyses, x => x.IsFavorite);
     }
 
     [Fact]
@@ -327,7 +407,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             journal.Id,
             contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var firstResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
         Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
@@ -384,7 +464,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         });
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -413,7 +493,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             contentPlain: "I need to slow down and prioritize. [FORCE_SLOW_STREAM_FOR_CANCELLATION]");
         var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         using var cancellationSource = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
 
@@ -454,7 +534,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, int.MaxValue, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, int.MaxValue);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -464,6 +544,74 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.NotNull(problemDetails);
         Assert.Equal("Not Found", problemDetails?.Title);
         Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
+    }
+
+    [Fact]
+    public async Task Create_Should_ReturnNotFound_When_AiPersonaIsOwnedByAnotherUser()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Shared Persona Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            type: AiPersonaType.Custom,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.NewGuid());
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
+        Assert.Equal($"AiPersona with ID '{aiPersona.Id}' is not found.", problemDetails?.Detail);
+    }
+
+    [Fact]
+    public async Task Create_Should_ReturnNotFound_When_AiPersonaIsPrivateAndOwnedByAnotherUser()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Private Persona Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            type: AiPersonaType.Custom,
+            visibility: AiPersonaVisibility.Private,
+            userId: Guid.NewGuid());
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Not Found", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status404NotFound, problemDetails?.Status);
+        Assert.Equal($"AiPersona with ID '{aiPersona.Id}' is not found.", problemDetails?.Detail);
+    }
+
+    [Fact]
+    public async Task Create_Should_ReturnBadRequest_When_AiPersonaIsArchived()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Archived Persona Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            type: AiPersonaType.Custom,
+            visibility: AiPersonaVisibility.Private,
+            status: EntityStatus.Archived,
+            userId: TestDataSeeder.TestUserGuid);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Bad Request", problemDetails?.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails?.Status);
+        Assert.Equal("Only active personas can be used for analysis.", problemDetails?.Detail);
     }
 
     [Fact]
@@ -481,7 +629,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(int.MaxValue, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(int.MaxValue, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -508,7 +656,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(-1, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(-1, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -553,7 +701,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -588,7 +736,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.JournalItems.AddAsync(journalItem);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, -1, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, -1);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -630,7 +778,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -673,7 +821,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await DbContext.AiPersonas.AddAsync(aiPersona);
         await DbContext.SaveChangesAsync();
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -697,7 +845,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "two");
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "three");
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -729,7 +877,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             "UPDATE [AiAnalysisQuotaUsages] SET [CreatedOn] = DATEADD(day, -1, [CreatedOn]) WHERE [UserId] = {0}",
             Guid.Parse(TestConstants.TestUserId));
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -753,7 +901,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var deleteResponse = await Client.DeleteAsync($"/api/ai-analyses/{one.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var createResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.Forbidden, createResponse.StatusCode);
@@ -777,7 +925,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var deleteJournalItemResponse = await Client.DeleteAsync($"/api/journal-items/{journalItemToDelete.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleteJournalItemResponse.StatusCode);
 
-        var command = new CreateAiAnalysisCommand(remainingJournalItem.Id, persona.Id, false);
+        var command = new CreateAiAnalysisCommand(remainingJournalItem.Id, persona.Id);
         var createResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.Forbidden, createResponse.StatusCode);
@@ -801,7 +949,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var deletePersonaResponse = await Client.DeleteAsync($"/api/ai-personas/{personaToDelete.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deletePersonaResponse.StatusCode);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, fallbackPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, fallbackPersona.Id);
         var createResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
         Assert.Equal(HttpStatusCode.Forbidden, createResponse.StatusCode);
@@ -821,7 +969,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "two");
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "three");
 
-        var command = new CreateAiAnalysisCommand(-1, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(-1, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -834,7 +982,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Create_Should_ClearPreviousFavorite_When_NewAnalysisIsCreatedAsFavorite()
+    public async Task Create_Should_ReplaceExistingReadyFavorite_When_NewAnalysisIsCreated()
     {
         var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Favorite Reset Journal");
         var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
@@ -843,7 +991,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var originalFavorite = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "favorite", isFavorite: true);
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "secondary");
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, true);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -862,15 +1010,16 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Create_Should_KeepExistingFavorite_When_NewAnalysisIsCreatedAsNonFavorite()
+    public async Task Create_Should_ReplaceExistingFavorite_AcrossPersonas_When_NewAnalysisIsCreated()
     {
         var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Favorite Preserve Journal");
         var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
-        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+        var existingFavoritePersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+        var newAnalysisPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
 
-        var originalFavorite = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "favorite", isFavorite: true);
+        var originalFavorite = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, existingFavoritePersona.Id, insights: "favorite", isFavorite: true);
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, newAnalysisPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 
@@ -884,59 +1033,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         var favoriteAnalyses = analyses.Where(x => x.IsFavorite).ToList();
         Assert.Single(favoriteAnalyses);
-        Assert.Equal(originalFavorite.Id, favoriteAnalyses[0].Id);
-        Assert.Contains(analyses, x => x.Id == createdId && !x.IsFavorite);
-    }
-
-    [Fact]
-    public async Task Create_Should_KeepLegacyFavorite_When_NewAnalysisIsNotReady()
-    {
-        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Legacy Favorite Preserve Journal");
-        var journalItem = await TestDataSeeder.AddJournalItemAsync(
-            DbContext,
-            journal.Id,
-            contentPlain: "This should trigger provider error. [FORCE_PROVIDER_EXCEPTION]");
-        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
-
-        var legacyFavorite = new JAM.Domain.AiAnalyses.AiAnalysis
-        {
-            JournalItemId = journalItem.Id,
-            AiPersonaId = aiPersona.Id,
-            UserId = Guid.Parse(TestConstants.TestUserId),
-            Snapshot = journalItem.ContentPlain,
-            IsFavorite = true,
-            ResultJson = """
-                {
-                  "opening": "Opening",
-                  "summary": "Summary",
-                  "insights": [],
-                  "recommendations": [],
-                  "closing": "Closing",
-                  "quote": null,
-                  "mood": "neutral"
-                }
-                """
-        };
-
-        await DbContext.AiAnalyses.AddAsync(legacyFavorite);
-        await DbContext.SaveChangesAsync();
-
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
-
-        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        var createdId = await response.Content.ReadFromJsonAsync<int>();
-        var analyses = await DbContext.AiAnalyses
-            .AsNoTracking()
-            .Where(x => x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id)
-            .OrderBy(x => x.Id)
-            .ToListAsync();
-
-        Assert.Equal(2, analyses.Count);
-        Assert.Contains(analyses, x => x.Id == legacyFavorite.Id && x.IsFavorite);
-        Assert.Contains(analyses, x => x.Id == createdId && !x.IsFavorite);
+        Assert.Equal(createdId, favoriteAnalyses[0].Id);
+        Assert.Contains(analyses, x => x.Id == originalFavorite.Id && !x.IsFavorite);
     }
 
     [Fact]
@@ -949,7 +1047,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "first");
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "second");
 
-        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id, false);
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
 
         var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
 

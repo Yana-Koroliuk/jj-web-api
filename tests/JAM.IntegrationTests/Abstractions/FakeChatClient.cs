@@ -7,6 +7,9 @@ namespace JAM.IntegrationTests.Abstractions;
 
 internal sealed class FakeChatClient : IChatClient
 {
+    public static Action<string>? OnExtractionPromptBuilt { get; set; }
+    public static Action<string>? OnAnalysisPromptBuilt { get; set; }
+
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
@@ -53,7 +56,19 @@ internal sealed class FakeChatClient : IChatClient
     private static (bool ThrowProviderException, string Content, int DelayMs) BuildResponse(IEnumerable<ChatMessage> messages)
     {
         var combined = string.Join('\n', messages.Select(x => x.Text));
+        var isExtraction = combined.Contains("You extract durable user patterns.", StringComparison.Ordinal);
+
+        if (isExtraction)
+        {
+            return BuildExtractionResponse(combined);
+        }
+
         var isRepair = combined.Contains("failed JSON parsing", StringComparison.OrdinalIgnoreCase);
+        if (!isRepair)
+        {
+            OnAnalysisPromptBuilt?.Invoke(combined);
+        }
+
         var evidenceAnchor = DeriveEvidenceAnchor(combined);
 
         if (combined.Contains("[FORCE_PROVIDER_EXCEPTION]", StringComparison.Ordinal))
@@ -243,6 +258,205 @@ internal sealed class FakeChatClient : IChatClient
             """;
     }
 
+    private static (bool ThrowProviderException, string Content, int DelayMs) BuildExtractionResponse(string combinedPrompt)
+    {
+        OnExtractionPromptBuilt?.Invoke(combinedPrompt);
+
+        var journalItems = GetJournalItemSummaries(combinedPrompt);
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_PROVIDER_EXCEPTION]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: true, Content: string.Empty, DelayMs: 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PROVIDER_EXCEPTION]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: true, Content: string.Empty, DelayMs: 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_TIMEOUT]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildEmptyPatternCandidatesJson(), DelayMs: 2000);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_TOO_MANY]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count < 2)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidates = new[]
+            {
+                CreatePatternCandidateObject("Pressure avoidance loop", journalItems.Take(2).ToList()),
+                CreatePatternCandidateObject("Late-night rumination loop", journalItems.Take(2).ToList()),
+                CreatePatternCandidateObject("Third unwanted pattern", journalItems.Take(2).ToList())
+            };
+
+            return (false, JsonSerializer.Serialize(candidates), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_SINGLE_ENTRY]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count == 0)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidate = new
+            {
+                title = "Pressure avoidance loop",
+                summary = "A pressure spike leads to hesitation.",
+                category = "focus",
+                confidenceScore = 84,
+                evidence = new[]
+                {
+                    CreateEvidenceObject(journalItems[0].Id, journalItems[0].Excerpt, "exactExcerpt", 82)
+                }
+            };
+
+            return (false, JsonSerializer.Serialize(new[] { candidate }), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_DUPLICATE_ENTRY]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count == 0)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidate = new
+            {
+                title = "Pressure avoidance loop",
+                summary = "The same entry is incorrectly cited twice.",
+                category = "focus",
+                confidenceScore = 84,
+                evidence = new[]
+                {
+                    CreateEvidenceObject(journalItems[0].Id, journalItems[0].Excerpt, "exactExcerpt", 82),
+                    CreateEvidenceObject(journalItems[0].Id, journalItems[0].Excerpt, "exactExcerpt", 79)
+                }
+            };
+
+            return (false, JsonSerializer.Serialize(new[] { candidate }), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_UNKNOWN_ENTRY]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count == 0)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidate = new
+            {
+                title = "Pressure avoidance loop",
+                summary = "One citation points to an unknown entry.",
+                category = "focus",
+                confidenceScore = 84,
+                evidence = new[]
+                {
+                    CreateEvidenceObject(journalItems[0].Id, journalItems[0].Excerpt, "exactExcerpt", 82),
+                    CreateEvidenceObject(999999, "Unknown entry excerpt", "closeParaphrase", 77)
+                }
+            };
+
+            return (false, JsonSerializer.Serialize(new[] { candidate }), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_UNANCHORED]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count < 2)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidate = new
+            {
+                title = "Pressure avoidance loop",
+                summary = "The evidence is not actually anchored to the source entries.",
+                category = "focus",
+                confidenceScore = 84,
+                evidence = new[]
+                {
+                    CreateEvidenceObject(journalItems[0].Id, "invented anchor phrase", "closeParaphrase", 82),
+                    CreateEvidenceObject(journalItems[1].Id, "another invented anchor phrase", "closeParaphrase", 79)
+                }
+            };
+
+            return (false, JsonSerializer.Serialize(new[] { candidate }), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_GENERIC_OVERLAP]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count < 2)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidate = new
+            {
+                title = "Generic loop",
+                summary = "The evidence is anchored, but too abstract to prove a repeated pattern.",
+                category = "focus",
+                confidenceScore = 72,
+                evidence = new[]
+                {
+                    CreateEvidenceObject(journalItems[0].Id, journalItems[0].Excerpt, "exactExcerpt", 70),
+                    CreateEvidenceObject(journalItems[1].Id, journalItems[1].Excerpt, "exactExcerpt", 69)
+                }
+            };
+
+            return (false, JsonSerializer.Serialize(new[] { candidate }), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_TWO_VALID]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count < 4)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidates = new[]
+            {
+                CreatePatternCandidateObject("Pressure avoidance loop", journalItems.Take(2).ToList()),
+                CreatePatternCandidateObject("Late-night rumination loop", journalItems.Skip(2).Take(2).ToList())
+            };
+
+            return (false, JsonSerializer.Serialize(candidates), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_DUPLICATE_KEYS]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count < 2)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var entries = journalItems.Take(2).ToList();
+            var candidates = new[]
+            {
+                CreatePatternCandidateObject("Pressure avoidance loop", entries),
+                CreatePatternCandidateObject("Pressure-avoidance loop!!!", entries)
+            };
+
+            return (false, JsonSerializer.Serialize(candidates), 0);
+        }
+
+        if (combinedPrompt.Contains("[FORCE_PATTERN_VALID]", StringComparison.Ordinal))
+        {
+            if (journalItems.Count < 2)
+            {
+                return (false, BuildEmptyPatternCandidatesJson(), 0);
+            }
+
+            var candidate = CreatePatternCandidateObject("Pressure avoidance loop", journalItems.Take(2).ToList());
+            return (false, JsonSerializer.Serialize(new[] { candidate }), 0);
+        }
+
+        return (false, BuildEmptyPatternCandidatesJson(), 0);
+    }
+
     private static string DeriveParaphraseEvidence(string evidenceAnchor)
     {
         var normalized = evidenceAnchor
@@ -271,27 +485,27 @@ internal sealed class FakeChatClient : IChatClient
 
     private static string DeriveEvidenceAnchor(string combinedPrompt)
     {
-        const string contentMarker = "Current Entry Content:";
+        const string contentMarker = "Current Journal Item Content:";
         const string divider = "---";
 
         var markerIndex = combinedPrompt.IndexOf(contentMarker, StringComparison.Ordinal);
         if (markerIndex < 0)
         {
-            return "No entry excerpt available for this generated response.";
+            return "No journal item excerpt available for this generated response.";
         }
 
         var afterMarker = combinedPrompt[(markerIndex + contentMarker.Length)..];
         var firstDividerIndex = afterMarker.IndexOf(divider, StringComparison.Ordinal);
         if (firstDividerIndex < 0)
         {
-            return "No entry excerpt available for this generated response.";
+            return "No journal item excerpt available for this generated response.";
         }
 
         var afterFirstDivider = afterMarker[(firstDividerIndex + divider.Length)..];
         var secondDividerIndex = afterFirstDivider.IndexOf(divider, StringComparison.Ordinal);
         if (secondDividerIndex < 0)
         {
-            return "No entry excerpt available for this generated response.";
+            return "No journal item excerpt available for this generated response.";
         }
 
         var content = afterFirstDivider[..secondDividerIndex].Trim();
@@ -299,12 +513,149 @@ internal sealed class FakeChatClient : IChatClient
 
         if (string.IsNullOrWhiteSpace(content))
         {
-            return "No entry excerpt available for this generated response.";
+            return "No journal item excerpt available for this generated response.";
         }
 
         var normalized = content.ReplaceLineEndings(" ").Trim();
         return normalized.Length <= 160
             ? normalized
             : $"{normalized[..160].TrimEnd()}...";
+    }
+
+    private static List<(int Id, int JournalId, string Excerpt)> GetJournalItemSummaries(string combinedPrompt)
+    {
+        var journalItems = new List<(int Id, int JournalId, string Excerpt)>();
+        int? currentJournalItemId = null;
+        var currentJournalId = 0;
+        var waitingForContentBlock = false;
+        var capturingContent = false;
+        var contentLines = new List<string>();
+
+        foreach (var rawLine in combinedPrompt.Split('\n'))
+        {
+            var line = rawLine.Trim();
+
+            if (line.StartsWith("- Journal Item Id:", StringComparison.Ordinal))
+            {
+                var value = line["- Journal Item Id:".Length..].Trim();
+                currentJournalItemId = int.TryParse(value, out var parsedId) ? parsedId : null;
+                currentJournalId = 0;
+                waitingForContentBlock = false;
+                capturingContent = false;
+                contentLines.Clear();
+                continue;
+            }
+
+            if (line.StartsWith("Current Journal Item Id:", StringComparison.Ordinal))
+            {
+                var value = line["Current Journal Item Id:".Length..].Trim();
+                currentJournalItemId = int.TryParse(value, out var parsedId) ? parsedId : null;
+                currentJournalId = 0;
+                waitingForContentBlock = false;
+                capturingContent = false;
+                contentLines.Clear();
+                continue;
+            }
+
+            if (currentJournalItemId.HasValue &&
+                (line.StartsWith("Journal Id:", StringComparison.Ordinal) || line.StartsWith("Current Journal Id:", StringComparison.Ordinal)))
+            {
+                var prefix = line.StartsWith("Current Journal Id:", StringComparison.Ordinal)
+                    ? "Current Journal Id:"
+                    : "Journal Id:";
+                var value = line[prefix.Length..].Trim();
+                currentJournalId = int.TryParse(value, out var parsedId) ? parsedId : 0;
+                continue;
+            }
+
+            if (currentJournalItemId.HasValue &&
+                (line.StartsWith("Content:", StringComparison.Ordinal) || line.StartsWith("Current Journal Item Content:", StringComparison.Ordinal)))
+            {
+                waitingForContentBlock = true;
+                contentLines.Clear();
+                continue;
+            }
+
+            if (currentJournalItemId.HasValue && waitingForContentBlock && string.Equals(line, "---", StringComparison.Ordinal))
+            {
+                waitingForContentBlock = false;
+                capturingContent = true;
+                continue;
+            }
+
+            if (currentJournalItemId.HasValue && capturingContent && string.Equals(line, "---", StringComparison.Ordinal))
+            {
+                var excerpt = string.Join(' ', contentLines).Trim();
+                journalItems.Add((currentJournalItemId.Value, currentJournalId, excerpt));
+                capturingContent = false;
+                contentLines.Clear();
+                continue;
+            }
+
+            if (currentJournalItemId.HasValue && capturingContent)
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    contentLines.Add(line);
+                }
+            }
+        }
+
+        return journalItems
+            .GroupBy(x => x.Id)
+            .Select(x => x.First())
+            .ToList();
+    }
+
+    private static string BuildEmptyPatternCandidatesJson()
+    {
+        return JsonSerializer.Serialize(Array.Empty<object>());
+    }
+
+    private static object CreatePatternCandidateObject(
+        string title,
+        IReadOnlyList<(int Id, int JournalId, string Excerpt)> entries)
+    {
+        return new
+        {
+            title,
+            summary = "This repeated pattern shows up across multiple recent journal items.",
+            category = "focus",
+            confidenceScore = 84,
+            evidence = entries
+                .Take(3)
+                .Select((entry, index) => CreateEvidenceObject(
+                    entry.Id,
+                    entry.Excerpt,
+                    index == 0 ? "exactExcerpt" : "closeParaphrase",
+                    84 - (index * 4)))
+                .ToArray()
+        };
+    }
+
+    private static object CreateEvidenceObject(
+        int journalItemId,
+        string excerpt,
+        string signalType,
+        int strength)
+    {
+        return new
+        {
+            journalItemId,
+            excerpt = ClipExcerpt(excerpt),
+            signalType,
+            strength
+        };
+    }
+
+    private static string ClipExcerpt(string excerpt)
+    {
+        var trimmed = excerpt.Trim();
+        if (trimmed.Length <= 140)
+        {
+            return trimmed;
+        }
+
+        return $"{trimmed[..140].TrimEnd()}...";
     }
 }

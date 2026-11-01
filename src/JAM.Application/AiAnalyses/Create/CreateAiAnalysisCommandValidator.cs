@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace JAM.Application.AiAnalyses.Create;
 
