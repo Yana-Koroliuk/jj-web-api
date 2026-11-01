@@ -37,6 +37,7 @@ public class AdoptAiPersonaCommandHandler(IApplicationDbContext context, IUserCo
             Name = aiPersonaSource.Name,
             Description = aiPersonaSource.Description,
             Characteristics = aiPersonaSource.Characteristics,
+            VoiceProfile = aiPersonaSource.VoiceProfile,
             AvatarSource = aiPersonaSource.AvatarSource,
             Type = aiPersonaSource.Type,
             Visibility = AiPersonaVisibility.Private,

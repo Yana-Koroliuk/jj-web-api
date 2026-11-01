@@ -41,6 +41,11 @@ public class GetUserQuotasTests(CustomWebApplicationFactory factory) : BaseInteg
         Assert.Equal(3, quotas.AiAnalysis.PerDayMax);
         Assert.False(quotas.AiAnalysis.ReachedDailyLimit);
         Assert.True(quotas.AiAnalysis.ResetAtUtc > DateTimeOffset.UtcNow);
+
+        Assert.Equal(0, quotas.UserPattern.UsedToday);
+        Assert.Equal(3, quotas.UserPattern.PerDayMax);
+        Assert.False(quotas.UserPattern.ReachedDailyLimit);
+        Assert.True(quotas.UserPattern.ResetAtUtc > DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -59,6 +64,10 @@ public class GetUserQuotasTests(CustomWebApplicationFactory factory) : BaseInteg
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, persona.Id, insights: "two");
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, persona.Id, insights: "three");
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, persona.Id, insights: "four");
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
 
         await TestDataSeeder.GrantProFeatureAsync(DbContext);
 
@@ -73,5 +82,26 @@ public class GetUserQuotasTests(CustomWebApplicationFactory factory) : BaseInteg
         Assert.False(quotas.AiPersona.ReachedTotalLimit);
         Assert.False(quotas.AiPersona.ReachedCustomLimit);
         Assert.False(quotas.AiAnalysis.ReachedDailyLimit);
+        Assert.Equal(4, quotas.UserPattern.UsedToday);
+        Assert.False(quotas.UserPattern.ReachedDailyLimit);
+    }
+
+    [Fact]
+    public async Task GetQuotas_Should_ReflectUserPatternUsageForToday()
+    {
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
+        await TestDataSeeder.AddUserPatternQuotaUsageAsync(DbContext);
+
+        var response = await Client.GetAsync("/api/users/quotas");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var quotas = await response.Content.ReadFromJsonAsync<UserQuotasDto>();
+        Assert.NotNull(quotas);
+        Assert.Equal(3, quotas!.UserPattern.UsedToday);
+        Assert.Equal(3, quotas.UserPattern.PerDayMax);
+        Assert.True(quotas.UserPattern.ReachedDailyLimit);
+        Assert.True(quotas.UserPattern.ResetAtUtc > DateTimeOffset.UtcNow);
     }
 }

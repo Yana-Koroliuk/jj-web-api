@@ -14,7 +14,14 @@ public sealed record AiAnalysisQuotaSnapshot(
     bool ReachedDailyLimit,
     DateTimeOffset ResetAtUtc);
 
+public sealed record UserPatternQuotaSnapshot(
+    int UsedToday,
+    int PerDayMax,
+    bool ReachedDailyLimit,
+    DateTimeOffset ResetAtUtc);
+
 public sealed record UserQuotaSnapshot(
     bool UserHasPro,
     AiPersonaQuotaSnapshot AiPersona,
-    AiAnalysisQuotaSnapshot AiAnalysis);
+    AiAnalysisQuotaSnapshot AiAnalysis,
+    UserPatternQuotaSnapshot UserPattern);

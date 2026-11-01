@@ -1,4 +1,7 @@
 ﻿using FluentValidation;
+using JAM.Application.AiAnalyses.Create;
+using JAM.Application.AiAnalyses.Create.Analyses;
+using JAM.Application.UserPatterns.Create.Patterns;
 using JAM.Application.Abstractions.Behaviors;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Quotas;
@@ -34,6 +37,18 @@ public static class DependencyInjection
                 .WithScopedLifetime());
 
         services.AddScoped<IUserQuotaSnapshotService, UserQuotaSnapshotService>();
+        services.AddScoped<AiAnalysisPromptBuilder>();
+        services.AddScoped<IAiAnalysisResultJsonSerializer, AiAnalysisResultJsonSerializer>();
+        services.AddScoped<IAiAnalysisResultValidator, AiAnalysisResultValidator>();
+        services.AddScoped<AiAnalysisGenerator>();
+        services.AddScoped<AiAnalysisContextProvider>();
+        services.AddScoped<AiAnalysisWriter>();
+        services.AddScoped<UserPatternPromptBuilder>();
+        services.AddScoped<IUserPatternCandidateJsonSerializer, UserPatternCandidateJsonSerializer>();
+        services.AddScoped<IUserPatternCandidateValidator, UserPatternCandidateValidator>();
+        services.AddScoped<UserPatternGenerator>();
+        services.AddScoped<UserPatternContextProvider>();
+        services.AddScoped<UserPatternWriter>();
 
         services.Decorate(typeof(ICommandHandler<,>), typeof(QuotasDecorator.CommandHandler<,>));
         services.Decorate(typeof(ICommandHandler<>), typeof(QuotasDecorator.CommandBaseHandler<>));

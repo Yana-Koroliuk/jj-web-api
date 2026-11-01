@@ -30,6 +30,7 @@ public class GetAiPersonasQueryHandler(IApplicationDbContext context, IUserConte
                 x.Name,
                 x.Description,
                 x.Characteristics,
+                x.VoiceProfile,
                 x.AvatarSource,
                 x.AdoptionCount,
                 x.Type.ToString(),

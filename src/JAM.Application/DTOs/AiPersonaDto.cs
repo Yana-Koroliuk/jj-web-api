@@ -5,6 +5,7 @@ public record AiPersonaDto(
     string Name,
     string Description,
     string? Characteristics,
+    string? VoiceProfile,
     string AvatarSource,
     int AdoptionCount,
     string Type,

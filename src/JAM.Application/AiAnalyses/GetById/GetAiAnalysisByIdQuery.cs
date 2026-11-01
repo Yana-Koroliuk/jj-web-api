@@ -2,6 +2,7 @@
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
+using JAM.Application.AiAnalyses.Create.Analyses;
 using JAM.Application.DTOs;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,10 @@ namespace JAM.Application.AiAnalyses.GetById;
 
 public record GetAiAnalysisByIdQuery(int Id) : IQuery<AiAnalysisDto>;
 
-public class GetAiAnalysisByIdQueryHandler(IApplicationDbContext context, IUserContext userContext) : IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto>
+public class GetAiAnalysisByIdQueryHandler(
+    IApplicationDbContext context,
+    IUserContext userContext,
+    IAiAnalysisResultJsonSerializer resultJsonSerializer) : IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto>
 {
     public async Task<AiAnalysisDto> Handle(GetAiAnalysisByIdQuery request, CancellationToken cancellationToken)
     {
@@ -20,14 +24,13 @@ public class GetAiAnalysisByIdQueryHandler(IApplicationDbContext context, IUserC
                 x.Id,
                 x.JournalItemId,
                 x.AiPersonaId,
-                x.Insights,
+                resultJsonSerializer.DeserializeOrFallback(x.ResultJson),
                 x.Snapshot,
                 x.IsFavorite,
                 x.CreatedOn,
                 x.CreatedBy,
                 x.ModifiedOn,
-                x.ModifiedBy
-            ))
+                x.ModifiedBy))
             .SingleOrDefaultAsync(cancellationToken);
 
         if (aiAnalysis is null)

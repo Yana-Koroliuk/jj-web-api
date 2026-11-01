@@ -1,11 +1,13 @@
 using JAM.Domain.Abstractions;
 using JAM.Domain.Abstractions.Constants;
+using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.Domain.Stripe;
 using JAM.Domain.Tags;
+using JAM.Domain.UserPatterns;
 using JAM.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -79,6 +81,7 @@ internal static class TestDataSeeder
         string name = "Persona",
         string description = "Persona description",
         string? characteristics = "Calm",
+        string? voiceProfile = null,
         string avatarSource = "icon:Bot",
         AiPersonaType type = AiPersonaType.Custom,
         AiPersonaVisibility visibility = AiPersonaVisibility.Private,
@@ -91,6 +94,7 @@ internal static class TestDataSeeder
             Name = name,
             Description = description,
             Characteristics = characteristics,
+            VoiceProfile = voiceProfile,
             AvatarSource = avatarSource,
             Type = type,
             Visibility = visibility,
@@ -106,15 +110,37 @@ internal static class TestDataSeeder
         ApplicationDbContext dbContext,
         int journalItemId,
         int aiPersonaId,
-        string insights = "Insights")
+        string insights = "Insights",
+        bool isFavorite = false)
     {
+        var resultJson = $$"""
+            {
+              "opening": "Reflective opening",
+              "summary": "{{insights}}",
+              "insights": [
+                { "title": "Insight 1", "body": "Body 1", "emoji": "💡", "evidenceFromText": "Evidence 1" },
+                { "title": "Insight 2", "body": "Body 2", "emoji": "🧠", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "title": "Recommendation 1", "body": "Action body." }
+              ],
+              "closing": "A grounded closing line.",
+              "quote": "A short quote.",
+              "mood": "reflective",
+              "meta": {
+                "generationStatus": "ready"
+              }
+            }
+            """;
+
         var aiAnalysis = new AiAnalysis
         {
             UserId = TestUserGuid,
             JournalItemId = journalItemId,
             AiPersonaId = aiPersonaId,
             Snapshot = "Snapshot",
-            Insights = insights
+            ResultJson = resultJson,
+            IsFavorite = isFavorite
         };
 
         await dbContext.AiAnalyses.AddAsync(aiAnalysis);
@@ -124,6 +150,98 @@ internal static class TestDataSeeder
         });
         await dbContext.SaveChangesAsync();
         return aiAnalysis;
+    }
+
+    public static async Task<ActionItem> AddActionItemAsync(
+        ApplicationDbContext dbContext,
+        int journalItemId,
+        int aiAnalysisId,
+        int recommendationIndex,
+        string content = "Action item content",
+        bool isCompleted = false)
+    {
+        var actionItem = new ActionItem
+        {
+            UserId = TestUserGuid,
+            JournalItemId = journalItemId,
+            AiAnalysisId = aiAnalysisId,
+            RecommendationIndex = recommendationIndex,
+            Content = content,
+            IsCompleted = isCompleted
+        };
+
+        await dbContext.ActionItems.AddAsync(actionItem);
+        await dbContext.SaveChangesAsync();
+        return actionItem;
+    }
+
+    public static async Task<UserPattern> AddUserPatternAsync(
+        ApplicationDbContext dbContext,
+        string title = "Pressure avoidance loop",
+        string summary = "Pressure tends to trigger hesitation.",
+        string? category = "focus",
+        UserPatternStatus status = UserPatternStatus.Active,
+        int confidenceScore = 84)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var pattern = new UserPattern
+        {
+            UserId = TestUserGuid,
+            Title = title,
+            Summary = summary,
+            Category = category,
+            Status = status,
+            ConfidenceScore = confidenceScore,
+            FirstSeenOn = now,
+            LastSeenOn = now,
+            EvidenceCount = 0,
+            PatternKey = title.Trim().ToLowerInvariant()
+        };
+
+        await dbContext.UserPatterns.AddAsync(pattern);
+        await dbContext.SaveChangesAsync();
+        return pattern;
+    }
+
+    public static async Task<UserPatternEvidence> AddUserPatternEvidenceAsync(
+        ApplicationDbContext dbContext,
+        int userPatternId,
+        int? journalItemId,
+        string excerpt = "Repeated evidence excerpt",
+        UserPatternSignalType signalType = UserPatternSignalType.ExactExcerpt,
+        int strength = 84)
+    {
+        var evidence = new UserPatternEvidence
+        {
+            UserPatternId = userPatternId,
+            JournalItemId = journalItemId,
+            Excerpt = excerpt,
+            SignalType = signalType,
+            Strength = strength
+        };
+
+        await dbContext.UserPatternEvidence.AddAsync(evidence);
+        await dbContext.SaveChangesAsync();
+
+        var pattern = await dbContext.UserPatterns.FirstAsync(x => x.Id == userPatternId);
+        pattern.EvidenceCount = await dbContext.UserPatternEvidence.CountAsync(x => x.UserPatternId == userPatternId);
+        await dbContext.SaveChangesAsync();
+
+        return evidence;
+    }
+
+    public static async Task<UserPatternQuotaUsage> AddUserPatternQuotaUsageAsync(
+        ApplicationDbContext dbContext,
+        Guid? userId = null)
+    {
+        var usage = new UserPatternQuotaUsage
+        {
+            UserId = userId ?? TestUserGuid
+        };
+
+        await dbContext.UserPatternQuotaUsages.AddAsync(usage);
+        await dbContext.SaveChangesAsync();
+        return usage;
     }
 
     public static async Task GrantProFeatureAsync(ApplicationDbContext dbContext)

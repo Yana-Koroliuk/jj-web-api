@@ -14,6 +14,8 @@ public class UpdateAiPersonaCommandValidator : AbstractValidator<UpdateAiPersona
 
         RuleFor(x => x.Characteristics).MaximumLength(200);
 
+        RuleFor(x => x.VoiceProfile).MaximumLength(1000);
+
         RuleFor(x => x.AvatarSource).NotEmpty().MaximumLength(1024);
     }
 }

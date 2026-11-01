@@ -14,7 +14,14 @@ public record AiAnalysisQuotasDto(
     bool ReachedDailyLimit,
     DateTimeOffset ResetAtUtc);
 
+public record UserPatternQuotasDto(
+    int UsedToday,
+    int PerDayMax,
+    bool ReachedDailyLimit,
+    DateTimeOffset ResetAtUtc);
+
 public record UserQuotasDto(
     bool UserHasPro,
     AiPersonaQuotasDto AiPersona,
-    AiAnalysisQuotasDto AiAnalysis);
+    AiAnalysisQuotasDto AiAnalysis,
+    UserPatternQuotasDto UserPattern);

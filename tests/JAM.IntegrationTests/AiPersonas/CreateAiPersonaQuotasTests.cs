@@ -69,7 +69,8 @@ public class CreateAiPersonaQuotasTests(CustomWebApplicationFactory factory) : B
             Description: "Description",
             Characteristics: "Calm",
             AvatarSource: "icon:Bot",
-            Type: AiPersonaType.Custom.ToString());
+            Type: AiPersonaType.Custom.ToString(),
+            VoiceProfile: "Warm and practical");
 
         var response = await Client.PostAsJsonAsync("/api/ai-personas", command);
 
@@ -81,6 +82,7 @@ public class CreateAiPersonaQuotasTests(CustomWebApplicationFactory factory) : B
         var created = await DbContext.AiPersonas.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         Assert.NotNull(created);
         Assert.Equal(command.Name, created!.Name);
+        Assert.Equal(command.VoiceProfile, created.VoiceProfile);
     }
 
     private static string? GetExtensionValue(ProblemDetails problemDetails, string key)

@@ -1,6 +1,7 @@
 ﻿using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
+using JAM.Application.AiAnalyses.Create.Analyses;
 using JAM.Application.DTOs;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,10 @@ namespace JAM.Application.AiAnalyses.Get;
 
 public record GetAiAnalysesQuery() : IQuery<List<AiAnalysisDto>>;
 
-public class GetAiAnalysesQueryHandler(IApplicationDbContext context, IUserContext userContext) : IQueryHandler<GetAiAnalysesQuery, List<AiAnalysisDto>>
+public class GetAiAnalysesQueryHandler(
+    IApplicationDbContext context,
+    IUserContext userContext,
+    IAiAnalysisResultJsonSerializer resultJsonSerializer) : IQueryHandler<GetAiAnalysesQuery, List<AiAnalysisDto>>
 {
     public async Task<List<AiAnalysisDto>> Handle(GetAiAnalysesQuery request, CancellationToken cancellationToken)
     {
@@ -20,14 +24,13 @@ public class GetAiAnalysesQueryHandler(IApplicationDbContext context, IUserConte
                 x.Id,
                 x.JournalItemId,
                 x.AiPersonaId,
-                x.Insights,
+                resultJsonSerializer.DeserializeOrFallback(x.ResultJson),
                 x.Snapshot,
                 x.IsFavorite,
                 x.CreatedOn,
                 x.CreatedBy,
                 x.ModifiedOn,
-                x.ModifiedBy
-            ))
+                x.ModifiedBy))
             .ToListAsync(cancellationToken);
 
         return aiAnalyses;

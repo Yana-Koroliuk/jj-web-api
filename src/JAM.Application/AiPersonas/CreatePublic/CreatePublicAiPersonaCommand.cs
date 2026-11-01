@@ -10,7 +10,8 @@ public record CreatePublicAiPersonaCommand(
     string Description,
     string? Characteristics,
     string AvatarSource,
-    string Type) : ICommand<int>;
+    string Type,
+    string? VoiceProfile = null) : ICommand<int>;
 
 public sealed class CreatePublicAiPersonaCommandHandler(IApplicationDbContext context)
     : ICommandHandler<CreatePublicAiPersonaCommand, int>
@@ -23,6 +24,7 @@ public sealed class CreatePublicAiPersonaCommandHandler(IApplicationDbContext co
             Name = request.Name,
             Description = request.Description,
             Characteristics = request.Characteristics,
+            VoiceProfile = request.VoiceProfile,
             AvatarSource = request.AvatarSource,
             Type = Enum.Parse<AiPersonaType>(request.Type, ignoreCase: true),
             Visibility = AiPersonaVisibility.Public,

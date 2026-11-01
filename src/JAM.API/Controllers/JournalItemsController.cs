@@ -1,4 +1,5 @@
-﻿using JAM.Application.Abstractions.Messaging;
+using JAM.Application.Abstractions.Messaging;
+using JAM.Application.ActionItems.GetByJournalItemId;
 using JAM.Application.AiAnalyses.GetByJournalItemId;
 using JAM.Application.DTOs;
 using JAM.Application.JournalItems.Create;
@@ -7,6 +8,7 @@ using JAM.Application.JournalItems.Get;
 using JAM.Application.JournalItems.GetById;
 using JAM.Application.JournalItems.UpdateContent;
 using JAM.Application.JournalItems.UpdateMetadata;
+using JAM.Application.UserPatterns.Create;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JAM.API.Controllers;
@@ -16,6 +18,8 @@ public class JournalItemsController(
     IQueryHandler<GetJournalItemsQuery, List<JournalItemDto>> getAllHandler,
     IQueryHandler<GetJournalItemByIdQuery, JournalItemDto> getByIdHandler,
     IQueryHandler<GetAiAnalysesByJournalItemIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
+    IQueryHandler<GetActionItemsByJournalItemIdQuery, List<ActionItemDto>> getActionItemsHandler,
+    ICommandHandler<CreateUserPatternsCommand, int> createUserPatternsHandler,
     ICommandHandler<UpdateJournalItemContentCommand, int> updateContentHandler,
     ICommandHandler<UpdateJournalItemMetadataCommand, int> updateMetadataHandler,
     ICommandHandler<DeleteJournalItemCommand> deleteHandler) : ApiController
@@ -28,7 +32,7 @@ public class JournalItemsController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] int? journalId, [FromQuery] string? query, [FromQuery] int[]? tagIds, 
+    public async Task<IActionResult> GetAll([FromQuery] int? journalId, [FromQuery] string? query, [FromQuery] int[]? tagIds,
         [FromQuery] int[]? moods, CancellationToken cancellationToken)
     {
         var result = await getAllHandler.Handle(new GetJournalItemsQuery(journalId, query, tagIds, moods), cancellationToken);
@@ -46,6 +50,20 @@ public class JournalItemsController(
     public async Task<IActionResult> GetAiAnalyses([FromRoute] int id, CancellationToken cancellationToken)
     {
         var result = await getAiAnalysesHandler.Handle(new GetAiAnalysesByJournalItemIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id}/action-items")]
+    public async Task<IActionResult> GetActionItems([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await getActionItemsHandler.Handle(new GetActionItemsByJournalItemIdQuery(id), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("{id}/user-patterns")]
+    public async Task<IActionResult> CreateUserPatterns([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var result = await createUserPatternsHandler.Handle(new CreateUserPatternsCommand(id), cancellationToken);
         return Ok(result);
     }
 

@@ -13,6 +13,11 @@ public sealed class FreeTierQuotaOptionsValidator : IValidateOptions<FreeTierQuo
             errors.Add($"{nameof(FreeTierQuotaOptions.AiAnalysesPerDay)} must be greater than or equal to 1.");
         }
 
+        if (options.UserPatternsPerDay < 1)
+        {
+            errors.Add($"{nameof(FreeTierQuotaOptions.UserPatternsPerDay)} must be greater than or equal to 1.");
+        }
+
         if (options.AiPersonasTotal < 1)
         {
             errors.Add($"{nameof(FreeTierQuotaOptions.AiPersonasTotal)} must be greater than or equal to 1.");

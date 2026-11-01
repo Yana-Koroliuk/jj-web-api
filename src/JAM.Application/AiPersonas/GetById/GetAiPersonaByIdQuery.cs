@@ -22,6 +22,7 @@ public class GetAiPersonaByIdQueryHandler(IApplicationDbContext context, IUserCo
                 x.Name,
                 x.Description,
                 x.Characteristics,
+                x.VoiceProfile,
                 x.AvatarSource,
                 x.AdoptionCount,
                 x.Type.ToString(),

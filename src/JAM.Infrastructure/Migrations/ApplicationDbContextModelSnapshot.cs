@@ -22,6 +22,63 @@ namespace JAM.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("JAM.Domain.ActionItems.ActionItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AiAnalysisId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("JournalItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("RecommendationIndex")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AiAnalysisId");
+
+                    b.HasIndex("JournalItemId");
+
+                    b.HasIndex("UserId", "JournalItemId");
+
+                    b.HasIndex("UserId", "AiAnalysisId", "RecommendationIndex")
+                        .IsUnique();
+
+                    b.ToTable("ActionItems");
+                });
+
             modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysis", b =>
                 {
                     b.Property<int>("Id")
@@ -41,11 +98,6 @@ namespace JAM.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedOn")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("Insights")
-                        .IsRequired()
-                        .HasMaxLength(5000)
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("bit");
 
@@ -58,6 +110,11 @@ namespace JAM.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset?>("ModifiedOn")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Snapshot")
                         .IsRequired()
@@ -72,6 +129,10 @@ namespace JAM.Infrastructure.Migrations
                     b.HasIndex("AiPersonaId");
 
                     b.HasIndex("JournalItemId");
+
+                    b.HasIndex("JournalItemId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[IsFavorite] = 1");
 
                     b.ToTable("AiAnalyses");
                 });
@@ -173,6 +234,10 @@ namespace JAM.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("VoiceProfile")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.HasKey("Id");
 
@@ -407,6 +472,167 @@ namespace JAM.Infrastructure.Migrations
                     b.ToTable("Tags");
                 });
 
+            modelBuilder.Entity("JAM.Domain.UserPatterns.UserPattern", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ConfidenceScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("EvidenceCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("FirstSeenOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("LastSeenOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PatternKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "PatternKey")
+                        .IsUnique()
+                        .HasFilter("[Status] <> 'Archived'");
+
+                    b.HasIndex("UserId", "Status", "LastSeenOn");
+
+                    b.ToTable("UserPatterns");
+                });
+
+            modelBuilder.Entity("JAM.Domain.UserPatterns.UserPatternEvidence", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Excerpt")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("JournalItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SignalType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Strength")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserPatternId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JournalItemId");
+
+                    b.HasIndex("UserPatternId", "CreatedOn");
+
+                    b.HasIndex("UserPatternId", "JournalItemId")
+                        .IsUnique()
+                        .HasFilter("[JournalItemId] IS NOT NULL");
+
+                    b.ToTable("UserPatternEvidence");
+                });
+
+            modelBuilder.Entity("JAM.Domain.UserPatterns.UserPatternQuotaUsage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedOn");
+
+                    b.ToTable("UserPatternQuotaUsages");
+                });
+
             modelBuilder.Entity("JournalItemTag", b =>
                 {
                     b.Property<int>("JournalItemsId")
@@ -420,6 +646,25 @@ namespace JAM.Infrastructure.Migrations
                     b.HasIndex("TagsId");
 
                     b.ToTable("JournalItemTag");
+                });
+
+            modelBuilder.Entity("JAM.Domain.ActionItems.ActionItem", b =>
+                {
+                    b.HasOne("JAM.Domain.AiAnalyses.AiAnalysis", "AiAnalysis")
+                        .WithMany()
+                        .HasForeignKey("AiAnalysisId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JAM.Domain.JournalItems.JournalItem", "JournalItem")
+                        .WithMany("ActionItems")
+                        .HasForeignKey("JournalItemId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("AiAnalysis");
+
+                    b.Navigation("JournalItem");
                 });
 
             modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysis", b =>
@@ -459,6 +704,24 @@ namespace JAM.Infrastructure.Migrations
                         .HasForeignKey("StripeMappingId");
                 });
 
+            modelBuilder.Entity("JAM.Domain.UserPatterns.UserPatternEvidence", b =>
+                {
+                    b.HasOne("JAM.Domain.JournalItems.JournalItem", "JournalItem")
+                        .WithMany()
+                        .HasForeignKey("JournalItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("JAM.Domain.UserPatterns.UserPattern", "UserPattern")
+                        .WithMany("Evidence")
+                        .HasForeignKey("UserPatternId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JournalItem");
+
+                    b.Navigation("UserPattern");
+                });
+
             modelBuilder.Entity("JournalItemTag", b =>
                 {
                     b.HasOne("JAM.Domain.JournalItems.JournalItem", null)
@@ -481,6 +744,8 @@ namespace JAM.Infrastructure.Migrations
 
             modelBuilder.Entity("JAM.Domain.JournalItems.JournalItem", b =>
                 {
+                    b.Navigation("ActionItems");
+
                     b.Navigation("AiAnalyses");
                 });
 
@@ -492,6 +757,11 @@ namespace JAM.Infrastructure.Migrations
             modelBuilder.Entity("JAM.Domain.Stripe.StripeMapping", b =>
                 {
                     b.Navigation("Features");
+                });
+
+            modelBuilder.Entity("JAM.Domain.UserPatterns.UserPattern", b =>
+                {
+                    b.Navigation("Evidence");
                 });
 #pragma warning restore 612, 618
         }

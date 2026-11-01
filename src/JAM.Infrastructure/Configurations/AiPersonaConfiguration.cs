@@ -14,6 +14,8 @@ public class AiPersonaConfiguration : IEntityTypeConfiguration<AiPersona>
 
         builder.Property(p => p.Characteristics).HasMaxLength(200);
 
+        builder.Property(p => p.VoiceProfile).HasMaxLength(1000);
+
         builder.Property(p => p.AvatarSource).HasMaxLength(1024);
 
         builder.Property(p => p.AdoptionCount).HasDefaultValue(0);
