@@ -158,7 +158,8 @@ internal static class TestDataSeeder
         int aiAnalysisId,
         int recommendationIndex,
         string content = "Action item content",
-        bool isCompleted = false)
+        bool isCompleted = false,
+        EntityStatus status = EntityStatus.Active)
     {
         var actionItem = new ActionItem
         {
@@ -167,7 +168,8 @@ internal static class TestDataSeeder
             AiAnalysisId = aiAnalysisId,
             RecommendationIndex = recommendationIndex,
             Content = content,
-            IsCompleted = isCompleted
+            IsCompleted = isCompleted,
+            Status = status
         };
 
         await dbContext.ActionItems.AddAsync(actionItem);

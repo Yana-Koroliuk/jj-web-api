@@ -1,6 +1,7 @@
 using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
+using JAM.Domain.Feedback;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.Domain.Stripe;
@@ -16,6 +17,7 @@ public interface IApplicationDbContext
     DbSet<AiAnalysisQuotaUsage> AiAnalysisQuotaUsages { get; }
     DbSet<ActionItem> ActionItems { get; }
     DbSet<AiPersona> AiPersonas { get; }
+    DbSet<UserFeedback> UserFeedbacks { get; }
     DbSet<Journal> Journals { get; }
     DbSet<JournalItem> JournalItems { get; }
     DbSet<StripeMapping> StripeMappings { get; }

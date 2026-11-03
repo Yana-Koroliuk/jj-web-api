@@ -1,4 +1,5 @@
 using JAM.Application.DTOs;
+using JAM.Domain.Abstractions;
 using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
@@ -52,6 +53,7 @@ public class GetActionItemsByJournalItemIdTests(CustomWebApplicationFactory fact
         Assert.Equal(journalItem.Id, actionItem.JournalItemId);
         Assert.Equal(aiAnalysis.Id, actionItem.AiAnalysisId);
         Assert.Equal(0, actionItem.RecommendationIndex);
+        Assert.Equal(EntityStatus.Active.ToString(), actionItem.Status);
     }
 
     [Fact]

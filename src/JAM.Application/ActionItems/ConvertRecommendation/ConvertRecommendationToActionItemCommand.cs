@@ -4,6 +4,7 @@ using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.AiAnalyses.Create.Analyses;
 using JAM.Application.DTOs;
+using JAM.Domain.Abstractions;
 using JAM.Domain.ActionItems;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,7 +36,16 @@ public class ConvertRecommendationToActionItemCommandHandler(
 
         var aiAnalysis = await context.AiAnalyses
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == request.AiAnalysisId && x.UserId == userContext.UserId, cancellationToken);
+            .Where(x => x.Id == request.AiAnalysisId && x.UserId == userContext.UserId)
+            .Select(x => new
+            {
+                x.Id,
+                x.JournalItemId,
+                x.ResultJson,
+                JournalId = x.JournalItem.JournalId,
+                JournalName = x.JournalItem.Journal.Name
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (aiAnalysis is null)
         {
@@ -85,6 +95,7 @@ public class ConvertRecommendationToActionItemCommandHandler(
             JournalItemId = aiAnalysis.JournalItemId,
             Content = content,
             IsCompleted = false,
+            Status = EntityStatus.Active,
             AiAnalysisId = request.AiAnalysisId,
             RecommendationIndex = request.RecommendationIndex
         };
@@ -119,7 +130,10 @@ public class ConvertRecommendationToActionItemCommandHandler(
             actionItem.JournalItemId,
             actionItem.Content,
             actionItem.IsCompleted,
+            actionItem.Status.ToString(),
             actionItem.AiAnalysisId,
-            actionItem.RecommendationIndex);
+            actionItem.RecommendationIndex,
+            aiAnalysis.JournalId,
+            aiAnalysis.JournalName);
     }
 }

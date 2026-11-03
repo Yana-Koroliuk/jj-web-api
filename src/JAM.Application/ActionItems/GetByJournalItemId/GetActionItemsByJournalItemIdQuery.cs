@@ -33,8 +33,11 @@ public class GetActionItemsByJournalItemIdQueryHandler(
                 x.JournalItemId,
                 x.Content,
                 x.IsCompleted,
+                x.Status.ToString(),
                 x.AiAnalysisId,
-                x.RecommendationIndex))
+                x.RecommendationIndex,
+                x.JournalItem.JournalId,
+                x.JournalItem.Journal.Name))
             .ToListAsync(cancellationToken);
     }
 }

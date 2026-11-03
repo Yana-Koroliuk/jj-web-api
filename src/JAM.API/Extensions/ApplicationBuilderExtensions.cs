@@ -15,17 +15,17 @@ public static class ApplicationBuilderExtensions
             {
                 ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
             });
-
-            app.MapHealthChecks("/alive", new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("live")
-            });
-
-            app.MapHealthChecks("/ready", new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("db")
-            });
         }
+
+        app.MapHealthChecks("/alive", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("live")
+        });
+
+        app.MapHealthChecks("/ready", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("db")
+        });
 
         return app;
     }

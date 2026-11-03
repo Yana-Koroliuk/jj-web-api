@@ -10,6 +10,10 @@ public class ActionItemConfiguration : IEntityTypeConfiguration<ActionItem>
     {
         builder.Property(x => x.Content).HasMaxLength(5000);
 
+        builder.Property(x => x.Status)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
         builder.HasOne(x => x.JournalItem)
             .WithMany(x => x.ActionItems)
             .HasForeignKey(x => x.JournalItemId)

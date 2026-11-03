@@ -7,13 +7,13 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["JAM.API/JAM.API.csproj", "src/JAM.API/"]
-COPY ["JAM.Infrastructure/JAM.Infrastructure.csproj", "src/JAM.Infrastructure/"]
-COPY ["JAM.Domain/JAM.Domain.csproj", "src/JAM.Domain/"]
-COPY ["JAM.Application/JAM.Application.csproj", "src/JAM.Application/"]
+COPY ["src/JAM.API/JAM.API.csproj", "src/JAM.API/"]
+COPY ["src/JAM.Infrastructure/JAM.Infrastructure.csproj", "src/JAM.Infrastructure/"]
+COPY ["src/JAM.Domain/JAM.Domain.csproj", "src/JAM.Domain/"]
+COPY ["src/JAM.Application/JAM.Application.csproj", "src/JAM.Application/"]
 RUN dotnet restore "./src/JAM.API/JAM.API.csproj"
 COPY . .
-WORKDIR "/src/JAM.API"
+WORKDIR "/src/src/JAM.API"
 RUN dotnet build "./JAM.API.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 FROM build AS publish
