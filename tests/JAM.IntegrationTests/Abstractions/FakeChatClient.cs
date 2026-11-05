@@ -15,6 +15,7 @@ internal sealed class FakeChatClient : IChatClient
         ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        var combined = string.Join('\n', messages.Select(x => x.Text));
         var response = BuildResponse(messages);
 
         if (response.ThrowProviderException)
@@ -27,11 +28,32 @@ internal sealed class FakeChatClient : IChatClient
             await Task.Delay(response.DelayMs, cancellationToken);
         }
 
+        if (combined.Contains("[FORCE_STREAM_SPLIT_WORD_BOUNDARY]", StringComparison.Ordinal))
+        {
+            var chunks = response.Content.Split("a 2-minute", StringSplitOptions.None);
+
+            for (var index = 0; index < chunks.Length; index++)
+            {
+                if (!string.IsNullOrEmpty(chunks[index]))
+                {
+                    yield return new ChatResponseUpdate(ChatRole.Assistant, chunks[index]);
+                }
+
+                if (index < chunks.Length - 1)
+                {
+                    yield return new ChatResponseUpdate(ChatRole.Assistant, "a");
+                    yield return new ChatResponseUpdate(ChatRole.Assistant, "2-minute");
+                }
+            }
+
+            yield break;
+        }
+
         yield return new ChatResponseUpdate(ChatRole.Assistant, response.Content);
         await Task.CompletedTask;
     }
 
-    public Task<ChatResponse> GetResponseAsync(
+    public async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
@@ -43,10 +65,15 @@ internal sealed class FakeChatClient : IChatClient
             throw new InvalidOperationException("Fake provider exception");
         }
 
+        if (response.DelayMs > 0)
+        {
+            await Task.Delay(response.DelayMs, cancellationToken);
+        }
+
         var chatResponse = new ChatResponse(
             new ChatMessage(ChatRole.Assistant, response.Content));
 
-        return Task.FromResult(chatResponse);
+        return chatResponse;
     }
 
     public object? GetService(Type serviceType, object? serviceKey = null) => null;
@@ -93,6 +120,11 @@ internal sealed class FakeChatClient : IChatClient
                 : (ThrowProviderException: false, Content: "{ malformed", DelayMs: 0);
         }
 
+        if (combined.Contains("[FORCE_MARKDOWN_WRAPPED_JSON]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildMarkdownWrappedJson(evidenceAnchor), DelayMs: 0);
+        }
+
         if (combined.Contains("[FORCE_SLOW_STREAM_FOR_CANCELLATION]", StringComparison.Ordinal))
         {
             return (ThrowProviderException: false, Content: BuildDefaultValidJson(evidenceAnchor), DelayMs: 800);
@@ -113,9 +145,74 @@ internal sealed class FakeChatClient : IChatClient
             return (ThrowProviderException: false, Content: BuildParaphraseValidJson(evidenceAnchor), DelayMs: 0);
         }
 
+        if (combined.Contains("[FORCE_LEGACY_RECOMMENDATION_SHAPE]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildLegacyRecommendationShapeJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_SHORT_ENTRY_PARAPHRASE]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildShortEntryParaphraseValidJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_SINGLE_INSIGHT]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildSingleInsightJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_FOUR_INSIGHTS_AND_RECOMMENDATIONS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildFourInsightsAndRecommendationsJson(evidenceAnchor), DelayMs: 0);
+        }
+
         if (combined.Contains("[FORCE_MULTILINGUAL_EVIDENCE]", StringComparison.Ordinal))
         {
             return (ThrowProviderException: false, Content: BuildMultilingualValidJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_NO_INSIGHTS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildNoInsightsJson(), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_TOO_MANY_INSIGHTS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildTooManyInsightsJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_DUPLICATE_INSIGHTS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildDuplicateInsightsJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_NO_RECOMMENDATIONS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildNoRecommendationsJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_TOO_MANY_RECOMMENDATIONS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildTooManyRecommendationsJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_DUPLICATE_RECOMMENDATIONS]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildDuplicateRecommendationsJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_SINGLE_RECOMMENDATION]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildSingleRecommendationJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_RECOMMENDATION_WEAK_TASK]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildWeakRecommendationTaskJson(evidenceAnchor), DelayMs: 0);
+        }
+
+        if (combined.Contains("[FORCE_STREAM_SPLIT_WORD_BOUNDARY]", StringComparison.Ordinal))
+        {
+            return (ThrowProviderException: false, Content: BuildStreamSplitWordBoundaryJson(evidenceAnchor), DelayMs: 0);
         }
 
         if (combined.Contains("Persona Type: Inspired", StringComparison.OrdinalIgnoreCase))
@@ -139,7 +236,8 @@ internal sealed class FakeChatClient : IChatClient
                 { "title": "Direction is possible", "body": "There is enough concrete detail here to define a practical next move.", "emoji": "🧭", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Define one next action", "body": "Write one concrete step you can complete today in under ten minutes." }
+                { "task": "Write down one next action for today", "why": "Naming the next move makes the current entry easier to act on immediately." },
+                { "task": "Block ten minutes to start it today", "why": "A small scheduled start lowers the friction described in the current entry." }
               ],
               "closing": "Consistency will turn this reflection into progress.",
               "quote": "Clarity begins where avoidance ends.",
@@ -161,7 +259,8 @@ internal sealed class FakeChatClient : IChatClient
                 { "title": "Identity-level choice", "body": "The decision here is less about tasks and more about the standards you choose to embody.", "emoji": "🎯", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Ship one meaningful step", "body": "Pick one action that materially moves your priority forward today." }
+                { "task": "Ship one meaningful step today", "why": "A visible move turns the current tension into measurable progress." },
+                { "task": "Remove one obvious distraction before you begin", "why": "Protecting focus reinforces the standard the entry is pointing toward." }
               ],
               "closing": "Make the next move undeniable.",
               "quote": "Great work is a thousand small refusals to accept average.",
@@ -184,7 +283,8 @@ internal sealed class FakeChatClient : IChatClient
                 { "title": "Action can reduce noise", "body": "A short concrete move can reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Pick one step", "body": "Choose one action you can complete in under ten minutes." }
+                { "task": "Choose one step you can finish today", "why": "A completed step reduces the uncertainty described in the current entry." },
+                { "task": "Write down what is making the situation feel unclear", "why": "Naming the uncertainty makes the pressure in the entry easier to address." }
               ],
               "closing": "A clear first move is enough for today.",
               "quote": null,
@@ -204,7 +304,8 @@ internal sealed class FakeChatClient : IChatClient
                 { "title": "Action can reduce noise", "body": "A short concrete step can reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": "   " }
               ],
               "recommendations": [
-                { "title": "Pick one step", "body": "Choose one action you can complete in under ten minutes." }
+                { "task": "Choose one step you can finish today", "why": "A completed step reduces the uncertainty described in the current entry." },
+                { "task": "Write down what still feels unresolved", "why": "Naming the unresolved part makes the current pressure more concrete." }
               ],
               "closing": "A clear first move is enough for today.",
               "quote": null,
@@ -227,12 +328,118 @@ internal sealed class FakeChatClient : IChatClient
                 { "title": "Momentum is available", "body": "You have enough context to act quickly without waiting for perfect clarity.", "emoji": "🧭", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Define one immediate step", "body": "Write and complete one concrete action in the next ten minutes." }
+                { "task": "Write one immediate step to take today", "why": "Naming one step turns the current friction into usable momentum." },
+                { "task": "Set a ten-minute timer and begin", "why": "A defined start lowers the friction named in the entry." }
               ],
               "closing": "Clarity grows when action follows reflection.",
               "quote": "Small committed steps beat perfect plans.",
               "mood": "reflective"
             }
+            """;
+    }
+
+    private static string BuildShortEntryParaphraseValidJson(string evidenceAnchor)
+    {
+        var paraphraseEvidence = $"{evidenceAnchor} anchor".Trim();
+        var evidenceJson = JsonSerializer.Serialize(paraphraseEvidence);
+
+        return $$"""
+            {
+              "opening": "Even a very short note can still reveal a useful signal.",
+              "summary": "This entry is brief, but it still gives enough context to ground an observation in your own words.",
+              "insights": [
+                { "title": "A concrete anchor exists", "body": "The note includes a direct phrase that can be used as reliable evidence.", "emoji": "🧩", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Brevity still carries intent", "body": "Short entries often reflect a mood or signal without full elaboration.", "emoji": "🪶", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Add one clarifying detail to this note", "why": "One extra sentence will make the current entry easier to use later." },
+                { "task": "Name the feeling or topic behind the note", "why": "A label will make this short entry easier to interpret when you revisit it." }
+              ],
+              "closing": "A short entry is still worth reflecting on when the evidence stays grounded.",
+              "quote": null,
+              "mood": "neutral"
+            }
+            """;
+    }
+
+    private static string BuildSingleInsightJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's focus on the strongest signal in this entry.",
+              "summary": "The note is specific enough to support one grounded observation and a practical next move.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "The entry names a concrete source of strain instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} }
+              ],
+              "recommendations": [
+                { "task": "Write one next step for today", "why": "Naming the next move turns the entry into something actionable." },
+                { "task": "Set a ten-minute start time", "why": "A short defined start lowers the friction described in the note." }
+              ],
+              "closing": "One sharp observation is enough when it is grounded in the text.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildFourInsightsAndRecommendationsJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's work through the strongest layers of this entry.",
+              "summary": "The note has enough specificity to support several distinct observations and a small set of practical responses.",
+              "insights": [
+                { "title": "Pressure is explicit", "body": "The entry names a concrete source of current tension.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Avoidance is present", "body": "Some part of the note suggests hesitation around engaging the problem directly.", "emoji": "🪫", "evidenceFromText": null },
+                { "title": "A decision point exists", "body": "The situation is developed enough that a clear next move is available.", "emoji": "🧭", "evidenceFromText": null },
+                { "title": "Momentum can be rebuilt", "body": "A short sequence of concrete actions would reduce uncertainty quickly.", "emoji": "⚙️", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Write one next step you can finish today", "why": "A specific step reduces the pressure described in the entry." },
+                { "task": "Block ten minutes to begin it", "why": "A short scheduled start lowers the friction around beginning." },
+                { "task": "Name the main obstacle in one sentence", "why": "Making the obstacle explicit clarifies what needs to change next." },
+                { "task": "Remove one distraction before you start", "why": "Reducing noise makes the next action more likely to happen." }
+              ],
+              "closing": "A few clear observations are useful when each one leads toward action.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildLegacyRecommendationShapeJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine what your entry is signaling.",
+              "summary": "You gave enough concrete detail to identify the central pressure and choose a useful next move.",
+              "insights": [
+                { "title": "Core pressure is explicit", "body": "The entry names a concrete friction point instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Momentum is available", "body": "You have enough context to act without waiting for perfect clarity.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "title": "Write one immediate step", "body": "Naming one step turns the current friction into usable momentum." },
+                { "title": "Block ten minutes to start", "body": "A short time block lowers the friction described in the current entry." }
+              ],
+              "closing": "Clarity grows when action follows reflection.",
+              "quote": "Small committed steps beat perfect plans.",
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildMarkdownWrappedJson(string evidenceAnchor)
+    {
+        return $$"""
+            ```json
+            {{BuildDefaultValidJson(evidenceAnchor)}}
+            ```
             """;
     }
 
@@ -249,9 +456,214 @@ internal sealed class FakeChatClient : IChatClient
                 { "title": "Direction is actionable", "body": "A small, immediate action can reduce uncertainty and restore momentum.", "emoji": "🛠️", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Take one micro-step", "body": "Choose one five-minute action connected directly to the anchored phrase." }
+                { "task": "Take one five-minute step tied to this entry", "why": "A small move will turn the current entry into momentum." },
+                { "task": "Write one sentence that names the next conversation or decision", "why": "Naming it makes the tension in the entry easier to work with." }
               ],
               "closing": "Grounded reflection plus one small action is enough for now.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildNoInsightsJson()
+    {
+        return """
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry contains useful detail.",
+              "insights": [],
+              "recommendations": [
+                { "task": "Write one next step for today", "why": "A named step makes the entry actionable." },
+                { "task": "Schedule ten minutes to start", "why": "A short start reduces resistance." }
+              ],
+              "closing": "A practical move is enough for now.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildTooManyInsightsJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry contains enough detail for multiple observations.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "The note describes strain directly.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Avoidance appears", "body": "The note suggests hesitation around the issue.", "emoji": "🪫", "evidenceFromText": null },
+                { "title": "A decision exists", "body": "The issue is concrete enough for action.", "emoji": "🧭", "evidenceFromText": null },
+                { "title": "Momentum is possible", "body": "A short next step would help quickly.", "emoji": "⚙️", "evidenceFromText": null },
+                { "title": "Reflection is active", "body": "The note shows active self-observation.", "emoji": "🪞", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Write one next step for today", "why": "A named step makes the entry actionable." },
+                { "task": "Schedule ten minutes to start", "why": "A short start reduces resistance." }
+              ],
+              "closing": "A practical move is enough for now.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildDuplicateInsightsJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry points to a specific pressure point that should be addressed directly.",
+              "insights": [
+                { "title": "Pressure is building", "body": "Your entry points to a concrete pressure point that is shaping how you feel right now.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Pressure is building", "body": "Your entry points to a concrete pressure point that is shaping how you feel right now.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} }
+              ],
+              "recommendations": [
+                { "task": "Write down one direct response for today", "why": "A single response prevents the current pressure from staying undefined." },
+                { "task": "Choose a time to act on it today", "why": "Putting it on the calendar makes the response more likely to happen." }
+              ],
+              "closing": "Specific reflection only helps if it leads to a clear move.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildDuplicateRecommendationsJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry is specific enough to ground action.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "You name a clear source of strain instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Momentum is possible", "body": "A practical step would reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Write one next step for today", "why": "Naming one step reduces the pressure in the current entry." },
+                { "task": "Write one next step for today", "why": "Naming one step creates usable momentum." }
+              ],
+              "closing": "A clear move matters more than more rumination.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildNoRecommendationsJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry contains enough detail for reflection.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "You name a clear source of strain instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Momentum is possible", "body": "A practical step would reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [],
+              "closing": "A clear move matters more than more rumination.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildTooManyRecommendationsJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry is specific enough to ground action.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "You name a clear source of strain instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Momentum is possible", "body": "A practical step would reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Write one next step for today", "why": "Naming one step reduces the pressure in the current entry." },
+                { "task": "Schedule ten minutes to start", "why": "A short time block lowers friction." },
+                { "task": "Name the main obstacle in one sentence", "why": "This clarifies what needs to change." },
+                { "task": "Remove one distraction before you begin", "why": "Less noise makes action easier." },
+                { "task": "Send a short update to the affected person", "why": "A small communication step can reduce uncertainty." }
+              ],
+              "closing": "A clear move matters more than more rumination.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildSingleRecommendationJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry contains enough detail for a practical response.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "You name a clear source of strain instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Momentum is possible", "body": "A practical step would reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Write one next step for today", "why": "Naming one step reduces the pressure in the current entry." }
+              ],
+              "closing": "A clear move matters more than more rumination.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildWeakRecommendationTaskJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry contains enough detail for a practical response.",
+              "insights": [
+                { "title": "Pressure is visible", "body": "You name a clear source of strain instead of staying abstract.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "Momentum is possible", "body": "A practical step would reduce uncertainty quickly.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Consider writing one next step", "why": "Naming one step reduces the pressure in the current entry." },
+                { "task": "Schedule five minutes to begin", "why": "A short time block lowers the friction described in the current entry." }
+              ],
+              "closing": "A clear move matters more than more rumination.",
+              "quote": null,
+              "mood": "reflective"
+            }
+            """;
+    }
+
+    private static string BuildStreamSplitWordBoundaryJson(string evidenceAnchor)
+    {
+        var evidenceJson = JsonSerializer.Serialize(evidenceAnchor);
+
+        return $$"""
+            {
+              "opening": "Let's examine this carefully.",
+              "summary": "The entry is brief, but still specific enough to produce grounded next steps.",
+              "insights": [
+                { "title": "A direct anchor exists", "body": "Even a short entry can provide usable evidence when the wording stays grounded.", "emoji": "🧠", "evidenceFromText": {{evidenceJson}} },
+                { "title": "A routine can start small", "body": "A minimal structure can still turn a short note into a repeatable reflection habit.", "emoji": "🧭", "evidenceFromText": null }
+              ],
+              "recommendations": [
+                { "task": "Begin a 2-minute daily journaling practice starting with a simple 'Hi' line", "why": "A tiny ritual lowers the effort required to start." },
+                { "task": "Add one sentence naming what you want to notice today", "why": "A single observation target makes the short entry more useful." }
+              ],
+              "closing": "A short entry can still become a consistent practice.",
               "quote": null,
               "mood": "reflective"
             }

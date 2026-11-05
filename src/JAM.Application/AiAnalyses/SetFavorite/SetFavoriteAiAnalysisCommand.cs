@@ -3,7 +3,7 @@ using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.AiAnalyses.Create.Analyses;
-using JAM.Application.DTOs;
+using JAM.Domain.AiAnalyses;
 using Microsoft.EntityFrameworkCore;
 
 namespace JAM.Application.AiAnalyses.SetFavorite;
@@ -26,10 +26,18 @@ public class SetFavoriteAiAnalysisCommandHandler(
             throw new NotFoundException($"AiAnalysis with ID '{request.Id}' was not found for the current user.");
         }
 
-        var analysisResult = resultJsonSerializer.DeserializeOrFallback(aiAnalysis.ResultJson);
-        if (analysisResult.Meta?.GenerationStatus != AiAnalysisGenerationStatus.Ready)
+        if (aiAnalysis.ResultStatus != AiAnalysisResultStatus.Ready)
         {
             throw new BadRequestException($"AiAnalysis with ID '{request.Id}' is not ready and cannot be marked as favorite.");
+        }
+
+        try
+        {
+            resultJsonSerializer.Deserialize(aiAnalysis.ResultJson, aiAnalysis.Id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new BadRequestException($"AiAnalysis with ID '{request.Id}' has invalid result data and cannot be marked as favorite.", ex);
         }
 
         if (aiAnalysis.IsFavorite)

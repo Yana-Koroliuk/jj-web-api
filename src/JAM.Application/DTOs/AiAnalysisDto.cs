@@ -1,10 +1,11 @@
-﻿namespace JAM.Application.DTOs;
+namespace JAM.Application.DTOs;
 
 public record AiAnalysisDto(
     int Id,
     int JournalItemId,
     int AiPersonaId,
     AiAnalysisResultDto Result,
+    string ResultStatus,
     string Snapshot,
     bool IsFavorite,
     DateTimeOffset CreatedOn,

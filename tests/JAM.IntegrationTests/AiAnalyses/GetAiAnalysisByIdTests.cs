@@ -8,11 +8,23 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace JAM.IntegrationTests.AiAnalyses;
 
 public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
+    private const string InvalidPersistedResultJson = """
+        {
+          "opening": "Opening",
+          "summary": "Summary",
+          "insights": [],
+          "closing": "Closing",
+          "quote": null,
+          "mood": "neutral"
+        }
+        """;
+
     private const string StructuredResultJson = """
         {
           "opening": "Opening",
@@ -22,14 +34,12 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
             { "title": "Insight 2", "body": "Body 2", "emoji": "🧠", "evidenceFromText": null }
           ],
           "recommendations": [
-            { "title": "Recommendation 1", "body": "Recommendation body 1" }
+            { "task": "Write one clear next step", "why": "A named next step makes the analysis actionable." },
+            { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
           ],
           "closing": "Closing",
           "quote": null,
-          "mood": "reflective",
-          "meta": {
-            "generationStatus": "ready"
-          }
+          "mood": "reflective"
         }
         """;
 
@@ -69,6 +79,7 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = journal.UserId,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             ResultJson = StructuredResultJson
         };
 
@@ -85,8 +96,10 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
         Assert.Equal(aiAnalysis.JournalItemId, aiAnalysisDto?.JournalItemId);
         Assert.Equal(aiAnalysis.AiPersonaId, aiAnalysisDto?.AiPersonaId);
         Assert.NotNull(aiAnalysisDto?.Result);
-        Assert.NotNull(aiAnalysisDto?.Result.Meta);
-        Assert.Equal(AiAnalysisGenerationStatus.Ready, aiAnalysisDto?.Result.Meta?.GenerationStatus);
+        Assert.Equal(AiAnalysisResultStatus.Ready.ToString(), aiAnalysisDto?.ResultStatus);
+
+        using var content = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(content.RootElement.GetProperty("result").TryGetProperty("meta", out _));
     }
 
     [Fact]
@@ -140,6 +153,7 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Empty,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             ResultJson = StructuredResultJson
         };
 
@@ -157,7 +171,7 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
     }
 
     [Fact]
-    public async Task GetById_Should_ReturnUnavailableMeta_When_ResultJsonIsMalformed()
+    public async Task GetById_Should_ReturnServerError_When_ResultJsonIsMalformed()
     {
         var journal = new Journal
         {
@@ -192,7 +206,8 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = journal.UserId,
-            ResultJson = "{ malformed"
+            ResultStatus = AiAnalysisResultStatus.Ready,
+            ResultJson = InvalidPersistedResultJson
         };
 
         await DbContext.AiAnalyses.AddAsync(aiAnalysis);
@@ -200,23 +215,11 @@ public class GetAiAnalysisByIdTests(CustomWebApplicationFactory factory) : BaseI
 
         var response = await Client.GetAsync($"/api/ai-analyses/{aiAnalysis.Id}");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 
-        var aiAnalysisDto = await response.Content.ReadFromJsonAsync<AiAnalysisDto>();
-        Assert.NotNull(aiAnalysisDto);
-        Assert.NotNull(aiAnalysisDto?.Result.Meta);
-        Assert.Equal(AiAnalysisGenerationStatus.Unavailable, aiAnalysisDto?.Result.Meta?.GenerationStatus);
-        AssertEmptyResult(aiAnalysisDto!.Result);
-    }
-
-    private static void AssertEmptyResult(AiAnalysisResultDto result)
-    {
-        Assert.Equal(string.Empty, result.Opening);
-        Assert.Equal(string.Empty, result.Summary);
-        Assert.Equal(string.Empty, result.Closing);
-        Assert.Empty(result.Insights);
-        Assert.Empty(result.Recommendations);
-        Assert.Null(result.Quote);
-        Assert.Equal(AiAnalysisMood.Neutral, result.Mood);
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Server Error", problemDetails!.Title);
+        Assert.Equal(StatusCodes.Status500InternalServerError, problemDetails.Status);
     }
 }

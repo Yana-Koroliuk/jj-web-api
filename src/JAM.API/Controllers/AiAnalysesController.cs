@@ -1,7 +1,6 @@
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.ActionItems.ConvertRecommendation;
 using JAM.Application.AiAnalyses.Create;
-using JAM.Application.AiAnalyses.Delete;
 using JAM.Application.AiAnalyses.Get;
 using JAM.Application.AiAnalyses.GetById;
 using JAM.Application.AiAnalyses.SetFavorite;
@@ -15,8 +14,7 @@ public class AiAnalysesController(
     ICommandHandler<ConvertRecommendationToActionItemCommand, ActionItemDto> convertRecommendationHandler,
     ICommandHandler<SetFavoriteAiAnalysisCommand, int> setFavoriteHandler,
     IQueryHandler<GetAiAnalysesQuery, List<AiAnalysisDto>> getAllHandler,
-    IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto> getByIdHandler,
-    ICommandHandler<DeleteAiAnalysisCommand> deleteHandler) : ApiController
+    IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto> getByIdHandler) : ApiController
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAiAnalysisCommand command, CancellationToken cancellationToken)
@@ -51,12 +49,5 @@ public class AiAnalysesController(
     {
         var result = await convertRecommendationHandler.Handle(new ConvertRecommendationToActionItemCommand(id, index), cancellationToken);
         return Ok(result);
-    }
-
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
-    {
-        await deleteHandler.Handle(new DeleteAiAnalysisCommand(id), cancellationToken);
-        return NoContent();
     }
 }

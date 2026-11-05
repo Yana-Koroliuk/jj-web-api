@@ -359,6 +359,7 @@ public class ActionItemsControllerTests(CustomWebApplicationFactory factory) : B
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Empty,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             Snapshot = "Snapshot",
             ResultJson = """
                 {
@@ -366,7 +367,8 @@ public class ActionItemsControllerTests(CustomWebApplicationFactory factory) : B
                   "summary": "Summary",
                   "insights": [],
                   "recommendations": [
-                    { "title": "Recommendation", "body": "Body" }
+                    { "task": "Write one clear next step", "why": "A named next step makes the analysis actionable." },
+                    { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
                   ],
                   "closing": "Closing",
                   "quote": null,

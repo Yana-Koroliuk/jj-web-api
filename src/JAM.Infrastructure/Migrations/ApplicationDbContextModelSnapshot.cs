@@ -103,6 +103,11 @@ namespace JAM.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedOn")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("ResultStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("bit");
 
@@ -139,7 +144,10 @@ namespace JAM.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[IsFavorite] = 1");
 
-                    b.ToTable("AiAnalyses");
+                    b.ToTable("AiAnalyses", t =>
+                        {
+                            t.HasCheckConstraint("CK_AiAnalyses_ResultJson_IsJson", "ISJSON([ResultJson]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysisQuotaUsage", b =>

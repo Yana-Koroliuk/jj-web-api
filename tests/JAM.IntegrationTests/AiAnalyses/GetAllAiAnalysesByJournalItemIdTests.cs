@@ -5,6 +5,7 @@ using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.IntegrationTests.Abstractions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -12,6 +13,17 @@ namespace JAM.IntegrationTests.AiAnalyses;
 
 public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
+    private const string InvalidPersistedResultJson = """
+        {
+          "opening": "Opening",
+          "summary": "Summary",
+          "insights": [],
+          "closing": "Closing",
+          "quote": null,
+          "mood": "neutral"
+        }
+        """;
+
     [Fact]
     public async Task GetAllByJournalItemId_Should_ReturnAnalyses_When_AiAnalysesExist()
     {
@@ -44,9 +56,9 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var aiAnalyses = new List<AiAnalysis>
         {
-            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultJson = BuildResultJson("Placeholder Insights 1") },
-            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[1].Id, UserId = journal.UserId, ResultJson = BuildResultJson("Placeholder Insights 2") },
-            new() { JournalItemId = journalItems[1].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultJson = BuildResultJson("Placeholder Insights 3") }
+            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultStatus = AiAnalysisResultStatus.Ready, ResultJson = BuildResultJson("Placeholder Insights 1") },
+            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[1].Id, UserId = journal.UserId, ResultStatus = AiAnalysisResultStatus.Ready, ResultJson = BuildResultJson("Placeholder Insights 2") },
+            new() { JournalItemId = journalItems[1].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultStatus = AiAnalysisResultStatus.Ready, ResultJson = BuildResultJson("Placeholder Insights 3") }
         };
 
         await DbContext.AiAnalyses.AddRangeAsync(aiAnalyses);
@@ -64,8 +76,7 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
         {
             Assert.NotNull(analysis.Result);
             Assert.True(analysis.Result.Insights.Count >= 2);
-            Assert.NotNull(analysis.Result.Meta);
-            Assert.Equal(AiAnalysisGenerationStatus.Ready, analysis.Result.Meta!.GenerationStatus);
+            Assert.Equal(AiAnalysisResultStatus.Ready.ToString(), analysis.ResultStatus);
         });
     }
 
@@ -133,13 +144,13 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
 
         var userAiAnalyses = new List<AiAnalysis>
         {
-            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultJson = BuildResultJson("User Insights 1") },
-            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultJson = BuildResultJson("User Insights 2") }
+            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultStatus = AiAnalysisResultStatus.Ready, ResultJson = BuildResultJson("User Insights 1") },
+            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[0].Id, UserId = journal.UserId, ResultStatus = AiAnalysisResultStatus.Ready, ResultJson = BuildResultJson("User Insights 2") }
         };
 
         var otherUserAiAnalyses = new List<AiAnalysis>
         {
-            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[1].Id, UserId = Guid.Empty, ResultJson = BuildResultJson("Other User Insights") }
+            new() { JournalItemId = journalItems[0].Id, AiPersonaId = aiPersonas[1].Id, UserId = Guid.Empty, ResultStatus = AiAnalysisResultStatus.Ready, ResultJson = BuildResultJson("Other User Insights") }
         };
 
         await DbContext.AiAnalyses.AddRangeAsync(userAiAnalyses);
@@ -158,13 +169,12 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
         {
             Assert.NotNull(analysis.Result);
             Assert.True(analysis.Result.Insights.Count >= 2);
-            Assert.NotNull(analysis.Result.Meta);
-            Assert.Equal(AiAnalysisGenerationStatus.Ready, analysis.Result.Meta!.GenerationStatus);
+            Assert.Equal(AiAnalysisResultStatus.Ready.ToString(), analysis.ResultStatus);
         });
     }
 
     [Fact]
-    public async Task GetAllByJournalItemId_Should_ReturnUnavailableMeta_When_ResultJsonIsMalformed()
+    public async Task GetAllByJournalItemId_Should_ReturnServerError_When_ResultJsonIsMalformed()
     {
         var journal = new Journal
         {
@@ -201,32 +211,19 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = journal.UserId,
-            ResultJson = "{ malformed"
+            ResultStatus = AiAnalysisResultStatus.Ready,
+            ResultJson = InvalidPersistedResultJson
         });
         await DbContext.SaveChangesAsync();
 
         var response = await Client.GetAsync($"/api/journal-items/{journalItem.Id}/ai-analyses");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 
-        var aiAnalysisDtos = await response.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
-        Assert.NotNull(aiAnalysisDtos);
-        Assert.Single(aiAnalysisDtos);
-        var meta = aiAnalysisDtos[0].Result.Meta;
-        Assert.NotNull(meta);
-        Assert.Equal(AiAnalysisGenerationStatus.Unavailable, meta!.GenerationStatus);
-        AssertEmptyResult(aiAnalysisDtos[0].Result);
-    }
-
-    private static void AssertEmptyResult(AiAnalysisResultDto result)
-    {
-        Assert.Equal(string.Empty, result.Opening);
-        Assert.Equal(string.Empty, result.Summary);
-        Assert.Equal(string.Empty, result.Closing);
-        Assert.Empty(result.Insights);
-        Assert.Empty(result.Recommendations);
-        Assert.Null(result.Quote);
-        Assert.Equal(AiAnalysisMood.Neutral, result.Mood);
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Server Error", problemDetails!.Title);
+        Assert.Equal(StatusCodes.Status500InternalServerError, problemDetails.Status);
     }
 
     private static string BuildResultJson(string summary)
@@ -240,15 +237,14 @@ public class GetAllAiAnalysesByJournalItemIdTests(CustomWebApplicationFactory fa
                 { "title": "Insight 2", "body": "Body 2", "emoji": "🧠", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Recommendation 1", "body": "Recommendation body 1" }
+                { "task": "Write one clear next step", "why": "A named next step makes the analysis actionable." },
+                { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
               ],
               "closing": "Closing",
               "quote": null,
-              "mood": "reflective",
-              "meta": {
-                "generationStatus": "ready"
-              }
+              "mood": "reflective"
             }
             """;
     }
+
 }

@@ -7,6 +7,34 @@ namespace JAM.Application.AiAnalyses.Create.Analyses;
 
 internal sealed class AiAnalysisPromptBuilder
 {
+    private const string OutputSchema = """
+        {
+          "opening": "string",
+          "summary": "string",
+          "insights": [
+            { "title": "string", "body": "string", "emoji": "string|null", "evidenceFromText": "string|null" }
+          ],
+          "recommendations": [
+            { "task": "string", "why": "string" }
+          ],
+          "closing": "string",
+          "quote": "string|null",
+          "mood": "reflective|energizing|challenging|neutral"
+        }
+        """;
+
+    private static readonly string[] OutputRules =
+    [
+        "Return valid JSON only.",
+        "Return 1 to 4 insights.",
+        "Return 1 to 4 recommendations.",
+        "Insights must be distinct and mostly about the current journal item.",
+        "Use recent journal items and known user patterns only as secondary context.",
+        "At least 1 insight must include evidenceFromText anchored to the current journal item.",
+        "For very short journal entries, quoting the full text is acceptable and preferred for evidenceFromText.",
+        "Recommendations must be concrete action-item-ready tasks with task and why."
+    ];
+
     public string BuildSystemPrompt()
     {
         return """
@@ -15,7 +43,13 @@ internal sealed class AiAnalysisPromptBuilder
             - Do not write as a chatbot and do not mention AI.
             - Do not use generic encouragement or empty affirmations.
             - Be specific to the provided journal content and context.
+            - Treat the current journal item as the primary source of truth.
+            - Use recent journal items and user patterns only as supporting context.
+            - Avoid repeating the same observation across opening, summary, insights, recommendations, and closing unless needed for clarity.
             - Adapt emotional register to the journal item (calm, urgent, reflective, challenging when appropriate).
+            - When the entry is emotional, prioritize emotional precision over advice density.
+            - When the entry is practical, prioritize clarity, tradeoffs, and actionable next steps.
+            - Prefer depth over breadth: surface only the strongest observations.
             - Return ONLY valid JSON (no markdown fences, no preamble, no trailing text).
             - Keep output concise, clear, and actionable.
             """;
@@ -105,29 +139,7 @@ internal sealed class AiAnalysisPromptBuilder
         }
 
         builder.AppendLine();
-        builder.AppendLine("## Output Format Reminder");
-        builder.AppendLine("Respond with ONE JSON object in this exact shape:");
-        builder.AppendLine("""
-            {
-              "opening": "string",
-              "summary": "string",
-              "insights": [
-                { "title": "string", "body": "string", "emoji": "string|null", "evidenceFromText": "string|null" }
-              ],
-              "recommendations": [
-                { "title": "string", "body": "string" }
-              ],
-              "closing": "string",
-              "quote": "string|null",
-              "mood": "reflective|energizing|challenging|neutral"
-            }
-            """);
-        builder.AppendLine("No markdown. No code fences. No extra keys. No extra text.");
-        builder.AppendLine("At least one insight must include evidenceFromText anchored to the user's journal item.");
-        builder.AppendLine("evidenceFromText must be either:");
-        builder.AppendLine("- a short excerpt from the journal item (recommended 5-20 words), or");
-        builder.AppendLine("- a close paraphrase preserving at least 3 concrete content tokens from the journal item.");
-        builder.AppendLine("Do not use generic evidence lines that could fit any journal item.");
+        builder.Append(BuildOutputContractSection());
 
         return builder.ToString();
     }
@@ -140,34 +152,38 @@ internal sealed class AiAnalysisPromptBuilder
 
         return $$"""
             Your previous response failed JSON parsing or completeness checks.
-            Rewrite it as one valid JSON object using this schema exactly:
-            {
-              "opening": "string",
-              "summary": "string",
-              "insights": [
-                { "title": "string", "body": "string", "emoji": "string|null", "evidenceFromText": "string|null" }
-              ],
-              "recommendations": [
-                { "title": "string", "body": "string" }
-              ],
-              "closing": "string",
-              "quote": "string|null",
-              "mood": "reflective|energizing|challenging|neutral"
-            }
-            Validation requirements:
-            - opening, summary, closing must be present and non-empty
-            - at least 2 insights
-            - at least 1 insight must include non-empty evidenceFromText anchored to the user's journal item
-            - evidenceFromText must be either a short excerpt (recommended 5-20 words) or a close paraphrase that keeps at least 3 concrete content tokens
-            - generic evidence lines that could fit any journal item are not allowed
-            - at least 1 recommendation
-            - valid mood enum value
-            Return ONLY JSON.
+            Rewrite it as one valid JSON object.
+
+            {{BuildOutputContractSection()}}
 
             Previous output:
             ---
             {{trimmed}}
             ---
             """;
+    }
+
+    private static string BuildOutputContractSection()
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("## Output Contract");
+        builder.AppendLine("Respond with ONE JSON object in this exact shape:");
+        builder.AppendLine(OutputSchema);
+        builder.AppendLine("Rules:");
+
+        foreach (var rule in OutputRules)
+        {
+            builder.AppendLine($"- {rule}");
+        }
+
+        builder.AppendLine("evidenceFromText must be either:");
+        builder.AppendLine("- a short excerpt from the journal item (recommended 5-20 words), or");
+        builder.AppendLine("- a close paraphrase preserving at least 3 concrete content tokens from the journal item.");
+        builder.AppendLine("If the journal item has fewer than 3 concrete content tokens, preserve as many concrete tokens as exist and prefer quoting the exact text.");
+        builder.AppendLine("Do not use generic evidence lines that could fit any journal item.");
+        builder.AppendLine("If any returned insights are too similar, rewrite them until they are materially distinct.");
+        builder.AppendLine("If any returned recommendations are too similar, rewrite them until they are materially distinct.");
+        builder.AppendLine("No markdown. No code fences. No extra keys. No extra text.");
+        return builder.ToString();
     }
 }

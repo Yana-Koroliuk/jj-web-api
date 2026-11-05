@@ -8,6 +8,15 @@ public class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnalysis>
 {
     public void Configure(EntityTypeBuilder<AiAnalysis> builder)
     {
+        builder.ToTable("AiAnalyses", tableBuilder =>
+        {
+            tableBuilder.HasCheckConstraint("CK_AiAnalyses_ResultJson_IsJson", "ISJSON([ResultJson]) = 1");
+        });
+
+        builder.Property(p => p.ResultStatus)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
         builder.Property(p => p.ResultJson).HasMaxLength(20000);
 
         builder.Property(p => p.Snapshot).HasMaxLength(5000);
