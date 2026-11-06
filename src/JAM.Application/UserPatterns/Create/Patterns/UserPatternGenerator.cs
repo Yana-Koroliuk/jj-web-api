@@ -101,16 +101,7 @@ internal sealed class UserPatternGenerator(
 
     private async Task<string> GetRawResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions options, CancellationToken cancellationToken)
     {
-        var segments = new List<string>();
-
-        await foreach (var update in aiChatClient.GetStreamingResponseAsync(messages, options, cancellationToken))
-        {
-            if (!string.IsNullOrWhiteSpace(update.Text))
-            {
-                segments.Add(update.Text);
-            }
-        }
-
-        return string.Concat(segments).Trim();
+        var response = await aiChatClient.GetResponseAsync(messages, options, cancellationToken);
+        return response.Text?.Trim() ?? string.Empty;
     }
 }

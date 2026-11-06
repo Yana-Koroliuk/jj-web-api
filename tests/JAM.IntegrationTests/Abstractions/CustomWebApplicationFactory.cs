@@ -30,7 +30,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         {
             configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = "Server=localhost,1433;Database=JamDbTests;User=sa;Password=Password1*;TrustServerCertificate=true;",
+                ["ConnectionStrings:DefaultConnection"] = _msSqlContainer.GetConnectionString(),
                 ["Security:Jwt:Audience"] = "account",
                 ["Security:Jwt:Issuer"] = "http://localhost:18080/realms/jam-auth",
                 ["Security:Jwt:MetadataAddress"] = "http://localhost:18080/realms/jam-auth/.well-known/openid-configuration",

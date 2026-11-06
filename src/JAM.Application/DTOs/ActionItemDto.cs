@@ -5,5 +5,8 @@ public record ActionItemDto(
     int JournalItemId,
     string Content,
     bool IsCompleted,
+    string Status,
     int AiAnalysisId,
-    int RecommendationIndex);
+    int RecommendationIndex,
+    int JournalId,
+    string JournalName);

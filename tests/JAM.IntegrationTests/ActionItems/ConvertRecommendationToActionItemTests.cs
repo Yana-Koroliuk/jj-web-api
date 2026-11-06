@@ -1,4 +1,5 @@
 using JAM.Application.DTOs;
+using JAM.Domain.Abstractions;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -9,7 +10,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json.Nodes;
 
 namespace JAM.IntegrationTests.ActionItems;
 
@@ -32,6 +32,7 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
         Assert.Equal(0, result!.RecommendationIndex);
         Assert.Equal(aiAnalysis.Id, result.AiAnalysisId);
         Assert.Equal(journalItem.Id, result.JournalItemId);
+        Assert.Equal(EntityStatus.Active.ToString(), result.Status);
 
         var actionItem = await DbContext.ActionItems.AsNoTracking().SingleOrDefaultAsync(x => x.Id == result.Id);
         Assert.NotNull(actionItem);
@@ -39,7 +40,8 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
         Assert.Equal(aiAnalysis.Id, actionItem.AiAnalysisId);
         Assert.Equal(0, actionItem.RecommendationIndex);
         Assert.False(actionItem.IsCompleted);
-        Assert.False(string.IsNullOrWhiteSpace(actionItem.Content));
+        Assert.Equal(EntityStatus.Active, actionItem.Status);
+        Assert.Equal("Write one clear next step", actionItem.Content);
     }
 
     [Fact]
@@ -139,6 +141,7 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Empty,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             Snapshot = "Snapshot",
             ResultJson = """
                 {
@@ -146,7 +149,8 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
                   "summary": "Summary",
                   "insights": [],
                   "recommendations": [
-                    { "title": "Recommendation", "body": "Body" }
+                    { "task": "Write one clear next step", "why": "A named next step makes the analysis actionable." },
+                    { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
                   ],
                   "closing": "Closing",
                   "quote": null,
@@ -169,7 +173,7 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
     }
 
     [Fact]
-    public async Task ConvertRecommendation_Should_ReturnBadRequest_When_RecommendationsAreNull()
+    public async Task ConvertRecommendation_Should_ReturnServerError_When_RecommendationsAreNull()
     {
         var aiAnalysis = await SeedOwnedAiAnalysisAsync("""
             {
@@ -185,19 +189,19 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
 
         var response = await Client.PostAsync($"/api/ai-analyses/{aiAnalysis.Id}/recommendations/0/action-item", null);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.NotNull(problemDetails);
-        Assert.Equal("Bad Request", problemDetails!.Title);
-        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails.Status);
+        Assert.Equal("Server Error", problemDetails!.Title);
+        Assert.Equal(StatusCodes.Status500InternalServerError, problemDetails.Status);
 
         var actionItemsCount = await DbContext.ActionItems.CountAsync();
         Assert.Equal(0, actionItemsCount);
     }
 
     [Fact]
-    public async Task ConvertRecommendation_Should_ReturnBadRequest_When_RecommendationsAreMissing()
+    public async Task ConvertRecommendation_Should_ReturnServerError_When_RecommendationsAreMissing()
     {
         var aiAnalysis = await SeedOwnedAiAnalysisAsync("""
             {
@@ -212,19 +216,19 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
 
         var response = await Client.PostAsync($"/api/ai-analyses/{aiAnalysis.Id}/recommendations/0/action-item", null);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.NotNull(problemDetails);
-        Assert.Equal("Bad Request", problemDetails!.Title);
-        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails.Status);
+        Assert.Equal("Server Error", problemDetails!.Title);
+        Assert.Equal(StatusCodes.Status500InternalServerError, problemDetails.Status);
 
         var actionItemsCount = await DbContext.ActionItems.CountAsync();
         Assert.Equal(0, actionItemsCount);
     }
 
     [Fact]
-    public async Task ConvertRecommendation_Should_ReturnBadRequest_When_RecommendationItemIsNull()
+    public async Task ConvertRecommendation_Should_ReturnServerError_When_RecommendationItemIsNull()
     {
         var aiAnalysis = await SeedOwnedAiAnalysisAsync("""
             {
@@ -240,12 +244,12 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
 
         var response = await Client.PostAsync($"/api/ai-analyses/{aiAnalysis.Id}/recommendations/0/action-item", null);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.NotNull(problemDetails);
-        Assert.Equal("Bad Request", problemDetails!.Title);
-        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails.Status);
+        Assert.Equal("Server Error", problemDetails!.Title);
+        Assert.Equal(StatusCodes.Status500InternalServerError, problemDetails.Status);
 
         var actionItemsCount = await DbContext.ActionItems.CountAsync();
         Assert.Equal(0, actionItemsCount);
@@ -262,32 +266,14 @@ public class ConvertRecommendationToActionItemTests(CustomWebApplicationFactory 
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = TestDataSeeder.TestUserGuid,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             Snapshot = "Snapshot",
-            ResultJson = EnsureReadyMeta(resultJson)
+            ResultJson = resultJson
         };
 
         await DbContext.AiAnalyses.AddAsync(aiAnalysis);
         await DbContext.SaveChangesAsync();
 
         return aiAnalysis;
-    }
-
-    private static string EnsureReadyMeta(string resultJson)
-    {
-        var jsonNode = JsonNode.Parse(resultJson)?.AsObject();
-        if (jsonNode is null)
-        {
-            return resultJson;
-        }
-
-        if (jsonNode["meta"] is null)
-        {
-            jsonNode["meta"] = new JsonObject
-            {
-                ["generationStatus"] = "ready"
-            };
-        }
-
-        return jsonNode.ToJsonString();
     }
 }

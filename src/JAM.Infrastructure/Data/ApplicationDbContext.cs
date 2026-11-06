@@ -3,6 +3,7 @@ using JAM.Domain.Abstractions;
 using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
+using JAM.Domain.Feedback;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
 using JAM.Domain.Stripe;
@@ -23,6 +24,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<AiAnalysisQuotaUsage> AiAnalysisQuotaUsages => Set<AiAnalysisQuotaUsage>();
     public DbSet<ActionItem> ActionItems => Set<ActionItem>();
     public DbSet<AiPersona> AiPersonas => Set<AiPersona>();
+    public DbSet<UserFeedback> UserFeedbacks => Set<UserFeedback>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();
     public DbSet<StripeMapping> StripeMappings => Set<StripeMapping>();

@@ -1,4 +1,5 @@
 using JAM.Application.DTOs;
+using JAM.Domain.Abstractions;
 using JAM.Domain.ActionItems;
 using JAM.Domain.AiAnalyses;
 using JAM.Domain.AiPersonas;
@@ -52,6 +53,7 @@ public class GetActionItemsByJournalItemIdTests(CustomWebApplicationFactory fact
         Assert.Equal(journalItem.Id, actionItem.JournalItemId);
         Assert.Equal(aiAnalysis.Id, actionItem.AiAnalysisId);
         Assert.Equal(0, actionItem.RecommendationIndex);
+        Assert.Equal(EntityStatus.Active.ToString(), actionItem.Status);
     }
 
     [Fact]
@@ -104,6 +106,7 @@ public class GetActionItemsByJournalItemIdTests(CustomWebApplicationFactory fact
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Empty,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             Snapshot = "Snapshot",
             ResultJson = """
                 {
@@ -111,7 +114,8 @@ public class GetActionItemsByJournalItemIdTests(CustomWebApplicationFactory fact
                   "summary": "Summary",
                   "insights": [],
                   "recommendations": [
-                    { "title": "Recommendation", "body": "Body" }
+                    { "task": "Write one clear next step", "why": "A named next step makes the analysis actionable." },
+                    { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
                   ],
                   "closing": "Closing",
                   "quote": null,
@@ -153,8 +157,8 @@ public class GetActionItemsByJournalItemIdTests(CustomWebApplicationFactory fact
         var aiAnalysis = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id);
         var actionItem = await TestDataSeeder.AddActionItemAsync(DbContext, journalItem.Id, aiAnalysis.Id, recommendationIndex: 0, content: "Expected action");
 
-        var deleteResponse = await Client.DeleteAsync($"/api/ai-analyses/{aiAnalysis.Id}");
-        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+        DbContext.AiAnalyses.Remove(aiAnalysis);
+        await DbContext.SaveChangesAsync();
 
         var response = await Client.GetAsync($"/api/journal-items/{journalItem.Id}/action-items");
 

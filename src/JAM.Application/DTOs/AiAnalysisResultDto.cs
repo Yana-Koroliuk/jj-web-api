@@ -11,16 +11,6 @@ public enum AiAnalysisMood
     Neutral
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
-public enum AiAnalysisGenerationStatus
-{
-    Ready,
-    Limited,
-    Unavailable
-}
-
-public record AiAnalysisMetaDto(AiAnalysisGenerationStatus GenerationStatus);
-
 public record AiAnalysisInsightDto(
     string Title,
     string Body,
@@ -28,8 +18,8 @@ public record AiAnalysisInsightDto(
     string? EvidenceFromText);
 
 public record AiAnalysisRecommendationDto(
-    string Title,
-    string Body);
+    string Task,
+    string Why);
 
 public record AiAnalysisResultDto(
     string Opening,
@@ -38,5 +28,4 @@ public record AiAnalysisResultDto(
     List<AiAnalysisRecommendationDto> Recommendations,
     string Closing,
     string? Quote,
-    AiAnalysisMood Mood,
-    AiAnalysisMetaDto? Meta = null);
+    AiAnalysisMood Mood);

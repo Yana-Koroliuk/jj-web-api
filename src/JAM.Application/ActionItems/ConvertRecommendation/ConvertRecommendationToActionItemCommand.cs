@@ -4,6 +4,7 @@ using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Security;
 using JAM.Application.AiAnalyses.Create.Analyses;
 using JAM.Application.DTOs;
+using JAM.Domain.Abstractions;
 using JAM.Domain.ActionItems;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,15 +36,24 @@ public class ConvertRecommendationToActionItemCommandHandler(
 
         var aiAnalysis = await context.AiAnalyses
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == request.AiAnalysisId && x.UserId == userContext.UserId, cancellationToken);
+            .Where(x => x.Id == request.AiAnalysisId && x.UserId == userContext.UserId)
+            .Select(x => new
+            {
+                x.Id,
+                x.JournalItemId,
+                x.ResultJson,
+                JournalId = x.JournalItem.JournalId,
+                JournalName = x.JournalItem.Journal.Name
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (aiAnalysis is null)
         {
             throw new NotFoundException($"AiAnalysis with ID '{request.AiAnalysisId}' was not found for the current user.");
         }
 
-        var analysisResult = resultJsonSerializer.DeserializeOrFallback(aiAnalysis.ResultJson);
-        var recommendations = analysisResult.Recommendations ?? [];
+        var analysisResult = resultJsonSerializer.Deserialize(aiAnalysis.ResultJson, aiAnalysis.Id);
+        var recommendations = analysisResult.Recommendations;
 
         if (request.RecommendationIndex >= recommendations.Count)
         {
@@ -58,23 +68,8 @@ public class ConvertRecommendationToActionItemCommandHandler(
                 $"Recommendation at index '{request.RecommendationIndex}' is empty for AiAnalysis '{request.AiAnalysisId}'.");
         }
 
-        var title = recommendation.Title?.Trim() ?? string.Empty;
-        var body = recommendation.Body?.Trim() ?? string.Empty;
-
-        string content;
-        if (!string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(body))
-        {
-            content = $"{title}\n{body}";
-        }
-        else if (!string.IsNullOrWhiteSpace(title))
-        {
-            content = title;
-        }
-        else if (!string.IsNullOrWhiteSpace(body))
-        {
-            content = body;
-        }
-        else
+        var content = recommendation.Task?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(content))
         {
             throw new BadRequestException("Recommendation content is empty and cannot be converted to an action item.");
         }
@@ -85,6 +80,7 @@ public class ConvertRecommendationToActionItemCommandHandler(
             JournalItemId = aiAnalysis.JournalItemId,
             Content = content,
             IsCompleted = false,
+            Status = EntityStatus.Active,
             AiAnalysisId = request.AiAnalysisId,
             RecommendationIndex = request.RecommendationIndex
         };
@@ -119,7 +115,10 @@ public class ConvertRecommendationToActionItemCommandHandler(
             actionItem.JournalItemId,
             actionItem.Content,
             actionItem.IsCompleted,
+            actionItem.Status.ToString(),
             actionItem.AiAnalysisId,
-            actionItem.RecommendationIndex);
+            actionItem.RecommendationIndex,
+            aiAnalysis.JournalId,
+            aiAnalysis.JournalName);
     }
 }

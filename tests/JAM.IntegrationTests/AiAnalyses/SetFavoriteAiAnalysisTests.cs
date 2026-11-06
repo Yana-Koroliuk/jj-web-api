@@ -14,6 +14,17 @@ namespace JAM.IntegrationTests.AiAnalyses;
 
 public class SetFavoriteAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
+    private const string InvalidPersistedResultJson = """
+        {
+          "opening": "Opening",
+          "summary": "Summary",
+          "insights": [],
+          "closing": "Closing",
+          "quote": null,
+          "mood": "neutral"
+        }
+        """;
+
     private const string StructuredResultJson = """
         {
           "opening": "Opening",
@@ -22,7 +33,8 @@ public class SetFavoriteAiAnalysisTests(CustomWebApplicationFactory factory) : B
             { "title": "Insight 1", "body": "Body 1", "emoji": "💡", "evidenceFromText": "Evidence 1" }
           ],
           "recommendations": [
-            { "title": "Recommendation 1", "body": "Recommendation body 1" }
+            { "task": "Write one clear next step", "why": "A named next step makes the analysis actionable." },
+            { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
           ],
           "closing": "Closing",
           "quote": null,
@@ -38,10 +50,7 @@ public class SetFavoriteAiAnalysisTests(CustomWebApplicationFactory factory) : B
           "recommendations": [],
           "closing": "",
           "quote": null,
-          "mood": "neutral",
-          "meta": {
-            "generationStatus": "limited"
-          }
+          "mood": "neutral"
         }
         """;
 
@@ -114,6 +123,7 @@ public class SetFavoriteAiAnalysisTests(CustomWebApplicationFactory factory) : B
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = TestDataSeeder.TestUserGuid,
+            ResultStatus = AiAnalysisResultStatus.Fallback,
             Snapshot = "Snapshot",
             ResultJson = LimitedResultJson
         };
@@ -140,6 +150,48 @@ public class SetFavoriteAiAnalysisTests(CustomWebApplicationFactory factory) : B
         Assert.Single(favoriteAnalyses);
         Assert.Equal(currentFavorite.Id, favoriteAnalyses[0].Id);
         Assert.Contains(analyses, x => x.Id == limitedAnalysis.Id && !x.IsFavorite);
+    }
+
+    [Fact]
+    public async Task SetFavorite_Should_ReturnBadRequest_When_SelectedAnalysisPayloadIsMalformed()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Set Malformed Favorite Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: "Entry");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var currentFavorite = await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "favorite", isFavorite: true);
+        var malformedAnalysis = new AiAnalysis
+        {
+            JournalItemId = journalItem.Id,
+            AiPersonaId = aiPersona.Id,
+            UserId = TestDataSeeder.TestUserGuid,
+            ResultStatus = AiAnalysisResultStatus.Ready,
+            Snapshot = "Snapshot",
+            ResultJson = InvalidPersistedResultJson
+        };
+
+        await DbContext.AiAnalyses.AddAsync(malformedAnalysis);
+        await DbContext.SaveChangesAsync();
+
+        var response = await Client.PutAsync($"/api/ai-analyses/{malformedAnalysis.Id}/favorite", content: null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problemDetails);
+        Assert.Equal("Bad Request", problemDetails.Title);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemDetails.Status);
+
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id)
+            .ToListAsync();
+
+        var favoriteAnalyses = analyses.Where(x => x.IsFavorite).ToList();
+        Assert.Equal(2, analyses.Count);
+        Assert.Single(favoriteAnalyses);
+        Assert.Equal(currentFavorite.Id, favoriteAnalyses[0].Id);
+        Assert.Contains(analyses, x => x.Id == malformedAnalysis.Id && !x.IsFavorite);
     }
 
     [Fact]
@@ -193,6 +245,7 @@ public class SetFavoriteAiAnalysisTests(CustomWebApplicationFactory factory) : B
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Empty,
+            ResultStatus = AiAnalysisResultStatus.Ready,
             ResultJson = StructuredResultJson,
             Snapshot = "Snapshot"
         };

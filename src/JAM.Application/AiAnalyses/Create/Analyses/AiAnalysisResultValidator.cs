@@ -10,7 +10,10 @@ internal interface IAiAnalysisResultValidator
 
 internal sealed class AiAnalysisResultValidator(IAiAnalysisResultJsonSerializer resultJsonSerializer) : IAiAnalysisResultValidator
 {
+    private const int MinResultItemCount = 1;
+    private const int MaxResultItemCount = 4;
     private const int DefaultConcreteTokenLength = 3;
+    private static readonly Regex ForceMarkerRegex = new(@"\[FORCE_[A-Z0-9_]+\]", RegexOptions.Compiled);
     private static readonly Regex TokenSplitRegex = new(@"[^\p{L}\p{N}]+", RegexOptions.Compiled);
     private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
 
@@ -49,9 +52,9 @@ internal sealed class AiAnalysisResultValidator(IAiAnalysisResultJsonSerializer 
             return false;
         }
 
-        if (deserialized.Insights is not { Count: >= 2 })
+        if (deserialized.Insights is not { Count: >= MinResultItemCount and <= MaxResultItemCount })
         {
-            failureReason = "validation_failed:insights_too_short";
+            failureReason = "validation_failed:insights_count_invalid";
             return false;
         }
 
@@ -61,21 +64,41 @@ internal sealed class AiAnalysisResultValidator(IAiAnalysisResultJsonSerializer 
             return false;
         }
 
+        var distinctInsights = deserialized.Insights
+            .Select(x => NormalizeComparableText($"{x.Title} {x.Body}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (distinctInsights.Count != deserialized.Insights.Count)
+        {
+            failureReason = "validation_failed:insights_not_distinct";
+            return false;
+        }
+
         if (!deserialized.Insights.Any(x => !string.IsNullOrWhiteSpace(x.EvidenceFromText)))
         {
             failureReason = "validation_failed:evidence_missing";
             return false;
         }
 
-        if (deserialized.Recommendations is not { Count: >= 1 })
+        if (deserialized.Recommendations is not { Count: >= MinResultItemCount and <= MaxResultItemCount })
         {
-            failureReason = "validation_failed:recommendations_missing";
+            failureReason = "validation_failed:recommendations_count_invalid";
             return false;
         }
 
-        if (deserialized.Recommendations.Any(x => string.IsNullOrWhiteSpace(x.Title) || string.IsNullOrWhiteSpace(x.Body)))
+        if (deserialized.Recommendations.Any(x => string.IsNullOrWhiteSpace(x.Task) || string.IsNullOrWhiteSpace(x.Why)))
         {
             failureReason = "validation_failed:recommendation_item_incomplete";
+            return false;
+        }
+
+        var distinctRecommendationTasks = deserialized.Recommendations
+            .Select(x => NormalizeComparableText(x.Task))
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (distinctRecommendationTasks.Count != deserialized.Recommendations.Count)
+        {
+            failureReason = "validation_failed:recommendation_tasks_not_distinct";
             return false;
         }
 
@@ -107,7 +130,8 @@ internal sealed class AiAnalysisResultValidator(IAiAnalysisResultJsonSerializer 
             return false;
         }
 
-        var normalizedSource = WhitespaceRegex.Replace(sourceText.ReplaceLineEndings(" "), " ").Trim();
+        var sanitizedSource = ForceMarkerRegex.Replace(sourceText, string.Empty);
+        var normalizedSource = WhitespaceRegex.Replace(sanitizedSource.ReplaceLineEndings(" "), " ").Trim();
         if (string.IsNullOrWhiteSpace(normalizedSource))
         {
             return false;
@@ -131,7 +155,14 @@ internal sealed class AiAnalysisResultValidator(IAiAnalysisResultJsonSerializer 
         }
 
         var evidenceTokens = ExtractConcreteTokens(normalizedEvidence, minConcreteTokenLength);
-        return evidenceTokens.Count(token => sourceTokens.Contains(token)) >= minConcreteTokenOverlap;
+        var requiredConcreteTokenOverlap = Math.Min(minConcreteTokenOverlap, sourceTokens.Count);
+
+        return evidenceTokens.Count(token => sourceTokens.Contains(token)) >= requiredConcreteTokenOverlap;
+    }
+
+    private static string NormalizeComparableText(string value)
+    {
+        return WhitespaceRegex.Replace(value.ReplaceLineEndings(" "), " ").Trim().ToLowerInvariant();
     }
 
     private static HashSet<string> ExtractConcreteTokens(string value, int minConcreteTokenLength = DefaultConcreteTokenLength)

@@ -111,7 +111,8 @@ internal static class TestDataSeeder
         int journalItemId,
         int aiPersonaId,
         string insights = "Insights",
-        bool isFavorite = false)
+        bool isFavorite = false,
+        AiAnalysisResultStatus resultStatus = AiAnalysisResultStatus.Ready)
     {
         var resultJson = $$"""
             {
@@ -122,14 +123,12 @@ internal static class TestDataSeeder
                 { "title": "Insight 2", "body": "Body 2", "emoji": "🧠", "evidenceFromText": null }
               ],
               "recommendations": [
-                { "title": "Recommendation 1", "body": "Action body." }
+                { "task": "Write one clear next step", "why": "A named next step turns reflection into something usable." },
+                { "task": "Schedule ten minutes to start it", "why": "A short time block makes the action easier to begin." }
               ],
               "closing": "A grounded closing line.",
               "quote": "A short quote.",
-              "mood": "reflective",
-              "meta": {
-                "generationStatus": "ready"
-              }
+              "mood": "reflective"
             }
             """;
 
@@ -138,6 +137,7 @@ internal static class TestDataSeeder
             UserId = TestUserGuid,
             JournalItemId = journalItemId,
             AiPersonaId = aiPersonaId,
+            ResultStatus = resultStatus,
             Snapshot = "Snapshot",
             ResultJson = resultJson,
             IsFavorite = isFavorite
@@ -158,7 +158,8 @@ internal static class TestDataSeeder
         int aiAnalysisId,
         int recommendationIndex,
         string content = "Action item content",
-        bool isCompleted = false)
+        bool isCompleted = false,
+        EntityStatus status = EntityStatus.Active)
     {
         var actionItem = new ActionItem
         {
@@ -167,7 +168,8 @@ internal static class TestDataSeeder
             AiAnalysisId = aiAnalysisId,
             RecommendationIndex = recommendationIndex,
             Content = content,
-            IsCompleted = isCompleted
+            IsCompleted = isCompleted,
+            Status = status
         };
 
         await dbContext.ActionItems.AddAsync(actionItem);

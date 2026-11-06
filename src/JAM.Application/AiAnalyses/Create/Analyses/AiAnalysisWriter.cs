@@ -9,12 +9,7 @@ internal sealed class AiAnalysisWriter(IApplicationDbContext context, IAiAnalysi
 {
     public async Task<int> CreateAsync(int journalItemId, int aiPersonaId, Guid userId, string snapshot, AiAnalysisGeneration generation, CancellationToken cancellationToken)
     {
-        var analysisResult = generation.Result with
-        {
-            Meta = new AiAnalysisMetaDto(generation.Status)
-        };
-
-        var shouldPromoteToFavorite = generation.Status == AiAnalysisGenerationStatus.Ready;
+        var shouldPromoteToFavorite = generation.ResultStatus == AiAnalysisResultStatus.Ready;
         var relatedAnalyses = await context.AiAnalyses
             .Where(x =>
                 x.UserId == userId &&
@@ -23,7 +18,7 @@ internal sealed class AiAnalysisWriter(IApplicationDbContext context, IAiAnalysi
             .ToListAsync(cancellationToken);
 
         var nonReadyAnalysesToDelete = relatedAnalyses
-            .Where(x => resultJsonSerializer.DeserializeOrFallback(x.ResultJson).Meta?.GenerationStatus != AiAnalysisGenerationStatus.Ready)
+            .Where(x => x.ResultStatus != AiAnalysisResultStatus.Ready)
             .ToList();
 
         if (shouldPromoteToFavorite)
@@ -46,16 +41,21 @@ internal sealed class AiAnalysisWriter(IApplicationDbContext context, IAiAnalysi
             JournalItemId = journalItemId,
             AiPersonaId = aiPersonaId,
             UserId = userId,
-            ResultJson = resultJsonSerializer.Serialize(analysisResult),
+            ResultStatus = generation.ResultStatus,
+            ResultJson = resultJsonSerializer.Serialize(generation.Result),
             Snapshot = snapshot,
             IsFavorite = shouldPromoteToFavorite
         };
 
         context.AiAnalyses.Add(analysis);
-        context.AiAnalysisQuotaUsages.Add(new AiAnalysisQuotaUsage
+
+        if (generation.ResultStatus == AiAnalysisResultStatus.Ready)
         {
-            UserId = userId
-        });
+            context.AiAnalysisQuotaUsages.Add(new AiAnalysisQuotaUsage
+            {
+                UserId = userId
+            });
+        }
 
         if (nonReadyAnalysesToDelete.Count > 0)
         {

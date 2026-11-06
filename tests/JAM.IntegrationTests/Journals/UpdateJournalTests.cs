@@ -29,6 +29,9 @@ public class UpdateJournalTests(CustomWebApplicationFactory factory) : BaseInteg
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
+        var updatedId = await response.Content.ReadFromJsonAsync<int>();
+        Assert.Equal(journal.Id, updatedId);
+
         var updatedJournal = await DbContext.Journals.AsNoTracking().FirstOrDefaultAsync(x => x.Id == journal.Id);
         Assert.NotNull(updatedJournal);
         Assert.Equal(command.Name, updatedJournal?.Name);

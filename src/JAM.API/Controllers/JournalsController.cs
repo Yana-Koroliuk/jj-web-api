@@ -63,8 +63,8 @@ public class JournalsController(
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] UpdateJournalCommand command, CancellationToken cancellationToken)
     {
-        await updateHandler.Handle(command, cancellationToken);
-        return Ok();
+        var result = await updateHandler.Handle(command, cancellationToken);
+        return Ok(result);
     }
 
     [RequiresFeature(FeatureFlags.ProFeature)]

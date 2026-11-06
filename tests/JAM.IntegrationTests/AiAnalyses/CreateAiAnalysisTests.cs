@@ -1,4 +1,6 @@
 ﻿using JAM.Application.AiAnalyses.Create;
+using JAM.Application.DTOs;
+using JAM.Domain.AiAnalyses;
 using JAM.Domain.Abstractions;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
@@ -16,6 +18,17 @@ namespace JAM.IntegrationTests.AiAnalyses;
 
 public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
+    private const string InvalidPersistedResultJson = """
+        {
+          "opening": "Opening",
+          "summary": "Summary",
+          "insights": [],
+          "closing": "Closing",
+          "quote": null,
+          "mood": "neutral"
+        }
+        """;
+
     [Fact]
     public async Task Create_Should_CreateAiAnalysis_When_CommandIsValid()
     {
@@ -65,13 +78,65 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.NotNull(createdAnalysis?.ResultJson);
 
         var createdResult = ParseResult(createdAnalysis!.ResultJson);
-        AssertMeta(createdResult, "ready");
+        Assert.Equal(AiAnalysisResultStatus.Ready, createdAnalysis.ResultStatus);
+        AssertNoMeta(createdResult);
         AssertHasEvidenceInsight(createdResult);
 
         var quotaUsageCount = await DbContext.AiAnalysisQuotaUsages
             .AsNoTracking()
             .CountAsync(x => x.UserId == Guid.Parse(TestConstants.TestUserId));
         Assert.Equal(1, quotaUsageCount);
+    }
+
+    [Fact]
+    public async Task Create_Should_PersistAnalysisReadableThroughStrictQueries()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Roundtrip Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var response = await Client.PostAsJsonAsync(
+            "/api/ai-analyses",
+            new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+
+        var getByIdResponse = await Client.GetAsync($"/api/ai-analyses/{createdId}");
+        Assert.Equal(HttpStatusCode.OK, getByIdResponse.StatusCode);
+
+        var getAllResponse = await Client.GetAsync("/api/ai-analyses");
+        Assert.Equal(HttpStatusCode.OK, getAllResponse.StatusCode);
+
+        var byId = await getByIdResponse.Content.ReadFromJsonAsync<AiAnalysisDto>();
+        var all = await getAllResponse.Content.ReadFromJsonAsync<List<AiAnalysisDto>>();
+
+        Assert.NotNull(byId);
+        Assert.NotNull(all);
+        Assert.Equal(createdId, byId!.Id);
+        Assert.Equal(AiAnalysisResultStatus.Ready.ToString(), byId.ResultStatus);
+        Assert.Contains(all!, x => x.Id == createdId && x.ResultStatus == AiAnalysisResultStatus.Ready.ToString());
+    }
+
+    [Fact]
+    public async Task Database_Should_RejectAiAnalysis_When_ResultJsonIsNotValidJson()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Invalid Json Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: "Entry");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        await DbContext.AiAnalyses.AddAsync(new JAM.Domain.AiAnalyses.AiAnalysis
+        {
+            JournalItemId = journalItem.Id,
+            AiPersonaId = aiPersona.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            ResultStatus = AiAnalysisResultStatus.Ready,
+            Snapshot = journalItem.ContentPlain,
+            ResultJson = "{ malformed"
+        });
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => DbContext.SaveChangesAsync());
     }
 
     [Fact]
@@ -97,7 +162,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var createdId = await response.Content.ReadFromJsonAsync<int>();
         var createdAnalysis = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
         var createdResult = ParseResult(createdAnalysis.ResultJson);
-        AssertMeta(createdResult, "ready");
+        AssertNoMeta(createdResult);
         Assert.Equal(0, await DbContext.UserPatterns.AsNoTracking().CountAsync());
         Assert.Equal(0, await DbContext.UserPatternEvidence.AsNoTracking().CountAsync());
     }
@@ -148,6 +213,12 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.Contains("Late-night context switching", capturedPrompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Morning planning drift", capturedPrompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Archived pattern", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Insights must be distinct and mostly about the current journal item.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Use recent journal items and known user patterns only as secondary context.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Return 1 to 4 insights.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Return 1 to 4 recommendations.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("If any returned insights are too similar, rewrite them until they are materially distinct.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("If any returned recommendations are too similar, rewrite them until they are materially distinct.", capturedPrompt, StringComparison.Ordinal);
         Assert.Equal(3, capturedPrompt!.Split("- Title:").Length - 1);
     }
 
@@ -170,13 +241,9 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
 
         var result = ParseResult(created.ResultJson);
-        Assert.True(result.TryGetProperty("opening", out var opening) && !string.IsNullOrWhiteSpace(opening.GetString()));
-        Assert.True(result.TryGetProperty("summary", out var summary) && !string.IsNullOrWhiteSpace(summary.GetString()));
-        Assert.True(result.TryGetProperty("insights", out var insights) && insights.GetArrayLength() >= 2);
-        Assert.True(result.TryGetProperty("recommendations", out var recommendations) && recommendations.GetArrayLength() >= 1);
-        Assert.True(result.TryGetProperty("mood", out var mood) && !string.IsNullOrWhiteSpace(mood.GetString()));
+        AssertStructuredResultShape(result);
         AssertHasEvidenceInsight(result);
-        AssertMeta(result, "ready");
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -197,9 +264,13 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var createdId = await response.Content.ReadFromJsonAsync<int>();
         var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
         var result = ParseResult(created.ResultJson);
+        var quotaUsageCount = await DbContext.AiAnalysisQuotaUsages
+            .AsNoTracking()
+            .CountAsync(x => x.UserId == Guid.Parse(TestConstants.TestUserId));
 
         AssertEmptyResult(result);
-        AssertMeta(result, "limited");
+        AssertNoMeta(result);
+        Assert.Equal(0, quotaUsageCount);
     }
 
     [Fact]
@@ -222,7 +293,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var result = ParseResult(created.ResultJson);
 
         AssertEmptyResult(result);
-        AssertMeta(result, "limited");
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -251,7 +322,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.Equal("challenging", result.GetProperty("mood").GetString());
         Assert.Contains("Great work is a thousand small refusals", result.GetProperty("quote").GetString(), StringComparison.Ordinal);
         AssertHasEvidenceInsight(result);
-        AssertMeta(result, "ready");
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -273,8 +344,9 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
         var result = ParseResult(created.ResultJson);
 
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
         AssertEmptyResult(result);
-        AssertMeta(result, "limited");
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -296,8 +368,9 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
         var result = ParseResult(created.ResultJson);
 
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
         AssertEmptyResult(result);
-        AssertMeta(result, "limited");
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -321,7 +394,73 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         Assert.True(result.TryGetProperty("opening", out var opening) && !string.IsNullOrWhiteSpace(opening.GetString()));
         AssertHasEvidenceInsight(result);
-        AssertMeta(result, "ready");
+        AssertNoMeta(result);
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_ModelReturnsLegacyRecommendationShape()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Legacy Recommendation Shape Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Today I missed two deadlines and avoided opening the task board because it felt overwhelming. [FORCE_LEGACY_RECOMMENDATION_SHAPE]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_ModelWrapsResponseInCodeFence()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Markdown Wrapped Response Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Today I missed two deadlines and avoided opening the task board because it felt overwhelming. [FORCE_MARKDOWN_WRAPPED_JSON]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_JournalItemIsVeryShort()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Short Entry Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Hello [FORCE_SHORT_ENTRY_PARAPHRASE]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.Equal(AiAnalysisResultStatus.Ready, created.ResultStatus);
+        AssertHasEvidenceInsight(result);
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -344,7 +483,271 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var result = ParseResult(created.ResultJson);
 
         AssertHasEvidenceInsight(result);
-        AssertMeta(result, "ready");
+        AssertNoMeta(result);
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_InsightsAreDuplicated()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Duplicate Insights Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_DUPLICATE_INSIGHTS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_RecommendationTasksAreDuplicated()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Duplicate Recommendations Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_DUPLICATE_RECOMMENDATIONS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_OnlyOneRecommendationIsReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Single Recommendation Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_SINGLE_RECOMMENDATION]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.Equal(AiAnalysisResultStatus.Ready, created.ResultStatus);
+        AssertStructuredResultShape(result);
+        AssertHasEvidenceInsight(result);
+        AssertNoMeta(result);
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_OnlyOneInsightIsReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Single Insight Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_SINGLE_INSIGHT]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.Equal(AiAnalysisResultStatus.Ready, created.ResultStatus);
+        AssertStructuredResultShape(result);
+        AssertHasEvidenceInsight(result);
+        AssertNoMeta(result);
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_FourInsightsAndRecommendationsAreReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Four Results Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I feel stuck between pressure and avoidance. [FORCE_FOUR_INSIGHTS_AND_RECOMMENDATIONS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.Equal(AiAnalysisResultStatus.Ready, created.ResultStatus);
+        Assert.Equal(4, result.GetProperty("insights").GetArrayLength());
+        Assert.Equal(4, result.GetProperty("recommendations").GetArrayLength());
+        AssertStructuredResultShape(result);
+        AssertHasEvidenceInsight(result);
+        AssertNoMeta(result);
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateFullResult_When_RecommendationTaskUsesWeakPhrasing()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Weak Recommendation Task Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_RECOMMENDATION_WEAK_TASK]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+
+        Assert.Equal(AiAnalysisResultStatus.Ready, created.ResultStatus);
+        AssertHasEvidenceInsight(result);
+        AssertNoMeta(result);
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_NoInsightsAreReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "No Insights Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_NO_INSIGHTS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_NoRecommendationsAreReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "No Recommendations Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_NO_RECOMMENDATIONS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_MoreThanFourInsightsAreReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Too Many Insights Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_TOO_MANY_INSIGHTS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_UseFallback_When_MoreThanFourRecommendationsAreReturned()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Too Many Recommendations Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "I keep circling the same stressful decision. [FORCE_TOO_MANY_RECOMMENDATIONS]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+
+        Assert.Equal(AiAnalysisResultStatus.Fallback, created.ResultStatus);
+        AssertEmptyResult(ParseResult(created.ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_PreserveSpaces_When_ProviderStreamSplitsNearNumberBoundary()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Stream Split Boundary Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Hi [FORCE_STREAM_SPLIT_WORD_BOUNDARY]");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
+        var result = ParseResult(created.ResultJson);
+        var firstRecommendationTask = result
+            .GetProperty("recommendations")[0]
+            .GetProperty("task")
+            .GetString();
+
+        Assert.Equal(AiAnalysisResultStatus.Ready, created.ResultStatus);
+        Assert.Equal(
+            "Begin a 2-minute daily journaling practice starting with a simple 'Hi' line",
+            firstRecommendationTask);
+        Assert.DoesNotContain("a2-minute", firstRecommendationTask, StringComparison.Ordinal);
+        AssertNoMeta(result);
     }
 
     [Fact]
@@ -365,9 +768,13 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         var createdId = await response.Content.ReadFromJsonAsync<int>();
         var created = await DbContext.AiAnalyses.AsNoTracking().SingleAsync(x => x.Id == createdId);
         var result = ParseResult(created.ResultJson);
+        var quotaUsageCount = await DbContext.AiAnalysisQuotaUsages
+            .AsNoTracking()
+            .CountAsync(x => x.UserId == Guid.Parse(TestConstants.TestUserId));
 
         AssertEmptyResult(result);
-        AssertMeta(result, "limited");
+        AssertNoMeta(result);
+        Assert.Equal(0, quotaUsageCount);
     }
 
     [Fact]
@@ -427,7 +834,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
 
         Assert.Single(analyses);
         Assert.Equal(secondCreatedId, analyses[0].Id);
-        Assert.Equal("limited", ParseResult(analyses[0].ResultJson).GetProperty("meta").GetProperty("generationStatus").GetString());
+        Assert.Equal(AiAnalysisResultStatus.Fallback, analyses[0].ResultStatus);
+        AssertNoMeta(ParseResult(analyses[0].ResultJson));
     }
 
     [Fact]
@@ -445,6 +853,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
             JournalItemId = journalItem.Id,
             AiPersonaId = aiPersona.Id,
             UserId = Guid.Parse(TestConstants.TestUserId),
+            ResultStatus = AiAnalysisResultStatus.Fallback,
             Snapshot = journalItem.ContentPlain,
             IsFavorite = true,
             ResultJson = """
@@ -455,10 +864,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
                   "recommendations": [],
                   "closing": "",
                   "quote": null,
-                  "mood": "neutral",
-                  "meta": {
-                    "generationStatus": "limited"
-                  }
+                  "mood": "neutral"
                 }
                 """
         });
@@ -480,7 +886,47 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.Single(analyses);
         Assert.Equal(createdId, analyses[0].Id);
         Assert.True(analyses[0].IsFavorite);
-        Assert.Equal("ready", ParseResult(analyses[0].ResultJson).GetProperty("meta").GetProperty("generationStatus").GetString());
+        Assert.Equal(AiAnalysisResultStatus.Ready, analyses[0].ResultStatus);
+        AssertNoMeta(ParseResult(analyses[0].ResultJson));
+    }
+
+    [Fact]
+    public async Task Create_Should_CreateAnalysis_When_ExistingRelatedAnalysisPayloadIsMalformed()
+    {
+        var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Malformed Existing Analysis Journal");
+        var journalItem = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            journal.Id,
+            contentPlain: "Today felt calm and focused.");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        await DbContext.AiAnalyses.AddAsync(new JAM.Domain.AiAnalyses.AiAnalysis
+        {
+            JournalItemId = journalItem.Id,
+            AiPersonaId = aiPersona.Id,
+            UserId = Guid.Parse(TestConstants.TestUserId),
+            ResultStatus = AiAnalysisResultStatus.Ready,
+            Snapshot = journalItem.ContentPlain,
+            ResultJson = InvalidPersistedResultJson
+        });
+        await DbContext.SaveChangesAsync();
+
+        var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
+
+        var response = await Client.PostAsJsonAsync("/api/ai-analyses", command);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var analyses = await DbContext.AiAnalyses
+            .AsNoTracking()
+            .Where(x => x.JournalItemId == journalItem.Id && x.AiPersonaId == aiPersona.Id)
+            .ToListAsync();
+        Assert.Equal(2, analyses.Count);
+
+        var quotaUsageCount = await DbContext.AiAnalysisQuotaUsages
+            .AsNoTracking()
+            .CountAsync(x => x.UserId == Guid.Parse(TestConstants.TestUserId));
+        Assert.Equal(1, quotaUsageCount);
     }
 
     [Fact]
@@ -888,7 +1334,7 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Create_Should_KeepDailyLimitReached_AfterDeletingAiAnalysis()
+    public async Task Create_Should_KeepDailyLimitReached_AfterRemovingAiAnalysisDirectly()
     {
         var journal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Delete Analysis Limit Journal");
         var journalItem = await TestDataSeeder.AddJournalItemAsync(DbContext, journal.Id, contentPlain: Faker.Lorem.Paragraph());
@@ -898,8 +1344,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "two");
         await TestDataSeeder.AddAiAnalysisAsync(DbContext, journalItem.Id, aiPersona.Id, insights: "three");
 
-        var deleteResponse = await Client.DeleteAsync($"/api/ai-analyses/{one.Id}");
-        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+        DbContext.AiAnalyses.Remove(one);
+        await DbContext.SaveChangesAsync();
 
         var command = new CreateAiAnalysisCommand(journalItem.Id, aiPersona.Id);
         var createResponse = await Client.PostAsJsonAsync("/api/ai-analyses", command);
@@ -1100,6 +1546,32 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.True(hasEvidence);
     }
 
+    private static void AssertStructuredResultShape(JsonElement result)
+    {
+        Assert.True(result.TryGetProperty("opening", out var opening) && !string.IsNullOrWhiteSpace(opening.GetString()));
+        Assert.True(result.TryGetProperty("summary", out var summary) && !string.IsNullOrWhiteSpace(summary.GetString()));
+        Assert.True(result.TryGetProperty("insights", out var insights));
+        Assert.InRange(insights.GetArrayLength(), 1, 4);
+        Assert.All(
+            insights.EnumerateArray().ToList(),
+            insight =>
+            {
+                Assert.True(insight.TryGetProperty("title", out var title) && !string.IsNullOrWhiteSpace(title.GetString()));
+                Assert.True(insight.TryGetProperty("body", out var body) && !string.IsNullOrWhiteSpace(body.GetString()));
+            });
+        Assert.True(result.TryGetProperty("recommendations", out var recommendations));
+        Assert.InRange(recommendations.GetArrayLength(), 1, 4);
+        Assert.All(
+            recommendations.EnumerateArray().ToList(),
+            recommendation =>
+            {
+                Assert.True(recommendation.TryGetProperty("task", out var task) && !string.IsNullOrWhiteSpace(task.GetString()));
+                Assert.True(recommendation.TryGetProperty("why", out var why) && !string.IsNullOrWhiteSpace(why.GetString()));
+                Assert.False(recommendation.TryGetProperty("sourceInsightIndex", out _));
+            });
+        Assert.True(result.TryGetProperty("mood", out var mood) && !string.IsNullOrWhiteSpace(mood.GetString()));
+    }
+
     private static void AssertEmptyResult(JsonElement result)
     {
         Assert.Equal(string.Empty, result.GetProperty("opening").GetString());
@@ -1116,12 +1588,8 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         Assert.Equal("neutral", result.GetProperty("mood").GetString());
     }
 
-    private static void AssertMeta(
-        JsonElement result,
-        string expectedGenerationStatus)
+    private static void AssertNoMeta(JsonElement result)
     {
-        Assert.True(result.TryGetProperty("meta", out var meta));
-        Assert.True(meta.TryGetProperty("generationStatus", out var generationStatus));
-        Assert.Equal(expectedGenerationStatus, generationStatus.GetString());
+        Assert.False(result.TryGetProperty("meta", out _));
     }
 }

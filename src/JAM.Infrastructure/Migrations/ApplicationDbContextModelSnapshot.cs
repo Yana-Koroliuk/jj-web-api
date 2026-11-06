@@ -62,6 +62,11 @@ namespace JAM.Infrastructure.Migrations
                     b.Property<int>("RecommendationIndex")
                         .HasColumnType("int");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -97,6 +102,11 @@ namespace JAM.Infrastructure.Migrations
 
                     b.Property<DateTimeOffset>("CreatedOn")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ResultStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("bit");
@@ -134,7 +144,10 @@ namespace JAM.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[IsFavorite] = 1");
 
-                    b.ToTable("AiAnalyses");
+                    b.ToTable("AiAnalyses", t =>
+                        {
+                            t.HasCheckConstraint("CK_AiAnalyses_ResultJson_IsJson", "ISJSON([ResultJson]) = 1");
+                        });
                 });
 
             modelBuilder.Entity("JAM.Domain.AiAnalyses.AiAnalysisQuotaUsage", b =>
@@ -242,6 +255,52 @@ namespace JAM.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("AiPersonas");
+                });
+
+            modelBuilder.Entity("JAM.Domain.Feedback.UserFeedback", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ModifiedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserFeedbacks");
                 });
 
             modelBuilder.Entity("JAM.Domain.JournalItems.JournalItem", b =>
