@@ -48,8 +48,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseSerilogRequestLogging();
 
-app.UseHttpsRedirection();
-
 app.MapDefaultEndpoints();
 
 app.UseExceptionHandler();
