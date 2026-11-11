@@ -23,6 +23,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
             VoiceProfile = "Direct and systems-focused",
             AvatarSource = "lucidicon:Sparkles",
             Type = AiPersonaType.Archetype.ToString(),
+            AdoptionCount = 12,
         };
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai-personas/public")
@@ -43,6 +44,35 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
         Assert.Equal(Guid.Empty, createdMentor.UserId);
         Assert.Equal("system", createdMentor.CreatedBy);
         Assert.Equal("Direct and systems-focused", createdMentor.VoiceProfile);
+        Assert.Equal(12, createdMentor.AdoptionCount);
+    }
+
+    [Fact]
+    public async Task CreatePublic_Should_DefaultAdoptionCountToZero_When_NotProvided()
+    {
+        var payload = new
+        {
+            Name = "Default Count Mentor",
+            Description = "Public mentor created by admin",
+            Characteristics = "Strategic,Pragmatic",
+            AvatarSource = "lucidicon:Sparkles",
+            Type = AiPersonaType.Archetype.ToString(),
+        };
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai-personas/public")
+        {
+            Content = JsonContent.Create(payload),
+        };
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var createdId = await response.Content.ReadFromJsonAsync<int>();
+        Assert.True(createdId > 0);
+
+        var createdMentor = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
+        Assert.Equal(0, createdMentor.AdoptionCount);
     }
 
     [Fact]
@@ -156,6 +186,226 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
         };
 
         var response = await Client.PutAsJsonAsync("/api/ai-personas", updatePayload);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdatePublic_Should_UpdateSystemOwnedPublicMentor_When_UserIsAdmin()
+    {
+        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Public Mentor",
+            description: "Initial public description",
+            characteristics: "Focused",
+            voiceProfile: "Clear and calm",
+            avatarSource: "lucidicon:Sparkles",
+            adoptionCount: 3,
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.Empty);
+
+        var payload = new
+        {
+            Id = mentor.Id,
+            Name = "Updated Public Mentor",
+            Description = "Updated public description",
+            Characteristics = "Focused,Analytical",
+            VoiceProfile = "Direct and practical",
+            AvatarSource = "lucidicon:Bot",
+            Type = AiPersonaType.Inspired.ToString(),
+            AdoptionCount = 77,
+        };
+
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/ai-personas/public")
+        {
+            Content = JsonContent.Create(payload),
+        };
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var updatedMentor = await DbContext.AiPersonas
+            .AsNoTracking()
+            .SingleAsync(x => x.Id == mentor.Id);
+
+        Assert.Equal("Updated Public Mentor", updatedMentor.Name);
+        Assert.Equal("Updated public description", updatedMentor.Description);
+        Assert.Equal("Focused,Analytical", updatedMentor.Characteristics);
+        Assert.Equal("Direct and practical", updatedMentor.VoiceProfile);
+        Assert.Equal("lucidicon:Bot", updatedMentor.AvatarSource);
+        Assert.Equal(AiPersonaType.Inspired, updatedMentor.Type);
+        Assert.Equal(77, updatedMentor.AdoptionCount);
+        Assert.Equal(AiPersonaVisibility.Public, updatedMentor.Visibility);
+        Assert.Equal(Guid.Empty, updatedMentor.UserId);
+        Assert.Equal(EntityStatus.Active, updatedMentor.Status);
+    }
+
+    [Fact]
+    public async Task UpdatePublic_Should_ReturnForbidden_When_UserIsNotAdmin()
+    {
+        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Public Mentor",
+            description: "Initial public description",
+            characteristics: "Focused",
+            avatarSource: "lucidicon:Sparkles",
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.Empty);
+
+        var payload = new
+        {
+            Id = mentor.Id,
+            Name = "Blocked Update",
+            Description = "Should not update",
+            Characteristics = "Focused",
+            AvatarSource = "lucidicon:Bot",
+            Type = AiPersonaType.Inspired.ToString(),
+            AdoptionCount = 4,
+        };
+
+        var response = await Client.PutAsJsonAsync("/api/ai-personas/public", payload);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdatePublic_Should_ReturnNotFound_When_PublicAiPersonaDoesNotExist()
+    {
+        var payload = new
+        {
+            Id = 999999,
+            Name = "Updated Public Mentor",
+            Description = "Updated description",
+            Characteristics = "Focused,Clear",
+            AvatarSource = "lucidicon:Bot",
+            Type = AiPersonaType.Archetype.ToString(),
+            AdoptionCount = 10,
+        };
+
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/ai-personas/public")
+        {
+            Content = JsonContent.Create(payload),
+        };
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreatePublic_Should_ReturnBadRequest_When_AdoptionCountIsNegative()
+    {
+        var payload = new
+        {
+            Name = "Invalid Count Mentor",
+            Description = "Public mentor created by admin",
+            Characteristics = "Strategic,Pragmatic",
+            AvatarSource = "lucidicon:Sparkles",
+            Type = AiPersonaType.Archetype.ToString(),
+            AdoptionCount = -1,
+        };
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/ai-personas/public")
+        {
+            Content = JsonContent.Create(payload),
+        };
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdatePublic_Should_ReturnBadRequest_When_AdoptionCountIsNegative()
+    {
+        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Public Mentor",
+            description: "Initial public description",
+            characteristics: "Focused",
+            avatarSource: "lucidicon:Sparkles",
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.Empty);
+
+        var payload = new
+        {
+            Id = mentor.Id,
+            Name = "Updated Public Mentor",
+            Description = "Updated description",
+            Characteristics = "Focused,Clear",
+            AvatarSource = "lucidicon:Bot",
+            Type = AiPersonaType.Archetype.ToString(),
+            AdoptionCount = -4,
+        };
+
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/ai-personas/public")
+        {
+            Content = JsonContent.Create(payload),
+        };
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeletePublic_Should_DeleteSystemOwnedPublicMentor_When_UserIsAdmin()
+    {
+        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Delete Me",
+            description: "Public mentor to delete",
+            avatarSource: "lucidicon:Sparkles",
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.Empty);
+
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/ai-personas/public/{mentor.Id}");
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(await DbContext.AiPersonas.AnyAsync(x => x.Id == mentor.Id));
+    }
+
+    [Fact]
+    public async Task DeletePublic_Should_ReturnForbidden_When_UserIsNotAdmin()
+    {
+        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+            DbContext,
+            name: "Delete Me",
+            description: "Public mentor to delete",
+            avatarSource: "lucidicon:Sparkles",
+            type: AiPersonaType.Archetype,
+            visibility: AiPersonaVisibility.Public,
+            status: EntityStatus.Active,
+            userId: Guid.Empty);
+
+        var response = await Client.DeleteAsync($"/api/ai-personas/public/{mentor.Id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeletePublic_Should_ReturnNotFound_When_PublicAiPersonaDoesNotExist()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Delete, "/api/ai-personas/public/999999");
+        request.Headers.Add(TestConstants.TestAdminHeader, "true");
+
+        var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
