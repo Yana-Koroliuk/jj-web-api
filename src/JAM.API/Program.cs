@@ -9,6 +9,7 @@ var services = builder.Services;
 var configuration = builder.Configuration;
 
 services.AddHttpContextAccessor();
+services.AddSingleton(TimeProvider.System);
 
 services.AddInfrastructure(configuration);
 services.AddRequiredConfiguration(configuration);
