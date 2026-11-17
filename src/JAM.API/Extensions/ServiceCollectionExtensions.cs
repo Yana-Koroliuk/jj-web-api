@@ -1,11 +1,14 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using JAM.API.Handlers;
+using JAM.API.RateLimiting;
 using JAM.API.Routing;
 using JAM.Application.Abstractions.Configuration;
 using JAM.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -190,6 +193,34 @@ internal static class ServiceCollectionExtensions
         services.AddOptions<FreeTierQuotaOptions>()
             .Bind(configuration.GetSection(FreeTierQuotaOptions.SectionName))
             .ValidateOnStart();
+
+        return services;
+    }
+
+    internal static IServiceCollection AddRateLimitingConfiguration(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IValidateOptions<RateLimitingOptions>, RateLimitingOptionsValidator>();
+        services.AddOptions<RateLimitingOptions>()
+            .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
+            .ValidateOnStart();
+
+        services.AddRateLimiter(_ => { });
+        services.AddOptions<RateLimiterOptions>()
+            .Configure<IOptions<RateLimitingOptions>>((options, rateLimitingOptionsAccessor) =>
+            {
+                var rateLimitingOptions = rateLimitingOptionsAccessor.Value;
+
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.OnRejected = RateLimitRejectionHandler.HandleAsync;
+
+                if (!rateLimitingOptions.Enabled)
+                {
+                    RateLimiterPolicyBuilder.ConfigureDisabled(options);
+                    return;
+                }
+
+                RateLimiterPolicyBuilder.ConfigureEnabled(options, rateLimitingOptions);
+            });
 
         return services;
     }

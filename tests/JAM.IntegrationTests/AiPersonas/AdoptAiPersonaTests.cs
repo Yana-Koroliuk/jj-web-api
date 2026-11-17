@@ -42,7 +42,7 @@ public class AdoptAiPersonaTests(CustomWebApplicationFactory factory) : BaseInte
     }
 
     [Fact]
-    public async Task Adopt_Should_ReturnForbidden_When_FreeUserReachedTotalMentorLimit()
+    public async Task Adopt_Should_ReturnForbidden_When_FreeUserReachedTotalAiPersonaLimit()
     {
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
@@ -69,7 +69,7 @@ public class AdoptAiPersonaTests(CustomWebApplicationFactory factory) : BaseInte
     }
 
     [Fact]
-    public async Task Adopt_Should_ReturnForbidden_When_FreeUserReachedCustomMentorLimit()
+    public async Task Adopt_Should_ReturnForbidden_When_FreeUserReachedCustomAiPersonaLimit()
     {
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 

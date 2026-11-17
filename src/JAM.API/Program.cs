@@ -16,6 +16,7 @@ services.AddRequiredConfiguration(configuration);
 services.AddApplication();
 
 services.AddQuotaConfiguration(configuration);
+services.AddRateLimitingConfiguration(configuration);
 
 services.AddCorsPolicy();
 
@@ -55,9 +56,13 @@ app.MapDefaultEndpoints();
 
 app.UseExceptionHandler();
 
+app.UseRouting();
+
 app.UseCors();
 
 app.UseAuthentication();
+
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

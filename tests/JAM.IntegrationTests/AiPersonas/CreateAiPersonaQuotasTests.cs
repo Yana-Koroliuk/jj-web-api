@@ -13,7 +13,7 @@ namespace JAM.IntegrationTests.AiPersonas;
 public class CreateAiPersonaQuotasTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task Create_Should_ReturnForbidden_When_FreeUserReachedTotalMentorLimit()
+    public async Task Create_Should_ReturnForbidden_When_FreeUserReachedTotalAiPersonaLimit()
     {
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
@@ -38,7 +38,7 @@ public class CreateAiPersonaQuotasTests(CustomWebApplicationFactory factory) : B
     }
 
     [Fact]
-    public async Task Create_Should_ReturnForbidden_When_FreeUserReachedCustomMentorLimit()
+    public async Task Create_Should_ReturnForbidden_When_FreeUserReachedCustomAiPersonaLimit()
     {
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 

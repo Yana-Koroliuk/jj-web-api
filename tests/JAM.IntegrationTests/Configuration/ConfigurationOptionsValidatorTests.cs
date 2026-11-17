@@ -108,4 +108,74 @@ public class ConfigurationOptionsValidatorTests
         Assert.False(result.Succeeded);
         Assert.Contains(result.Failures!, failure => failure.Contains(nameof(ConnectionStringsOptions.DefaultConnection), StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task RateLimitingOptionsValidation_ShouldFailOnStartup_When_RequiredValuesMissing()
+    {
+        var builder = Host.CreateApplicationBuilder();
+
+        builder.Services.AddSingleton<IValidateOptions<RateLimitingOptions>, RateLimitingOptionsValidator>();
+        builder.Services.AddOptions<RateLimitingOptions>()
+            .Configure(_ => { })
+            .ValidateOnStart();
+
+        using var host = builder.Build();
+
+        await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync());
+    }
+
+    [Fact]
+    public async Task RateLimitingOptionsValidation_ShouldSucceedOnStartup_When_DisabledWithoutNestedValues()
+    {
+        var builder = Host.CreateApplicationBuilder();
+
+        builder.Services.AddSingleton<IValidateOptions<RateLimitingOptions>, RateLimitingOptionsValidator>();
+        builder.Services.AddOptions<RateLimitingOptions>()
+            .Configure(options => options.Enabled = false)
+            .ValidateOnStart();
+
+        using var host = builder.Build();
+
+        await host.StartAsync();
+        await host.StopAsync();
+    }
+
+    [Fact]
+    public void RateLimitingOptionsValidator_ShouldFail_When_BillingWindowIsInvalid()
+    {
+        var validator = new RateLimitingOptionsValidator();
+        var options = new RateLimitingOptions
+        {
+            AiWrite = new TokenBucketRateLimitOptions
+            {
+                PermitLimit = 1,
+                ReplenishmentPeriodSeconds = 1
+            },
+            BillingWrite = new FixedWindowRateLimitOptions
+            {
+                PermitLimit = 1,
+                WindowSeconds = 0
+            }
+        };
+
+        var result = validator.Validate(name: null, options);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Failures!, failure => failure.Contains("BillingWrite:WindowSeconds", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void RateLimitingOptionsValidator_ShouldSucceed_When_DisabledWithoutNestedValues()
+    {
+        var validator = new RateLimitingOptionsValidator();
+        var options = new RateLimitingOptions
+        {
+            Enabled = false
+        };
+
+        var result = validator.Validate(name: null, options);
+
+        Assert.True(result.Succeeded);
+    }
+
 }

@@ -13,7 +13,7 @@ namespace JAM.IntegrationTests.AiPersonas;
 public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : BaseIntegrationTest(factory)
 {
     [Fact]
-    public async Task CreatePublic_Should_CreateSystemOwnedPublicMentor_When_UserIsAdmin()
+    public async Task CreatePublic_Should_CreateSystemOwnedPublicAiPersona_When_UserIsAdmin()
     {
         var payload = new
         {
@@ -38,13 +38,13 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
         var createdId = await response.Content.ReadFromJsonAsync<int>();
         Assert.True(createdId > 0);
 
-        var createdMentor = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
-        Assert.Equal(AiPersonaVisibility.Public, createdMentor.Visibility);
-        Assert.Equal(EntityStatus.Active, createdMentor.Status);
-        Assert.Equal(Guid.Empty, createdMentor.UserId);
-        Assert.Equal("system", createdMentor.CreatedBy);
-        Assert.Equal("Direct and systems-focused", createdMentor.VoiceProfile);
-        Assert.Equal(12, createdMentor.AdoptionCount);
+        var createdAiPersona = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
+        Assert.Equal(AiPersonaVisibility.Public, createdAiPersona.Visibility);
+        Assert.Equal(EntityStatus.Active, createdAiPersona.Status);
+        Assert.Equal(Guid.Empty, createdAiPersona.UserId);
+        Assert.Equal("system", createdAiPersona.CreatedBy);
+        Assert.Equal("Direct and systems-focused", createdAiPersona.VoiceProfile);
+        Assert.Equal(12, createdAiPersona.AdoptionCount);
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
         var createdId = await response.Content.ReadFromJsonAsync<int>();
         Assert.True(createdId > 0);
 
-        var createdMentor = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
-        Assert.Equal(0, createdMentor.AdoptionCount);
+        var createdAiPersona = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
+        Assert.Equal(0, createdAiPersona.AdoptionCount);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
     }
 
     [Fact]
-    public async Task Create_Should_AlwaysCreatePrivateMentor_EvenIfPublicVisibilityIsProvided()
+    public async Task Create_Should_AlwaysCreatePrivateAiPersona_EvenIfPublicVisibilityIsProvided()
     {
         var payload = new
         {
@@ -111,9 +111,9 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
         var createdId = await response.Content.ReadFromJsonAsync<int>();
         Assert.True(createdId > 0);
 
-        var createdMentor = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
-        Assert.Equal(AiPersonaVisibility.Private, createdMentor.Visibility);
-        Assert.Equal(Guid.Parse(TestConstants.TestUserId), createdMentor.UserId);
+        var createdAiPersona = await DbContext.AiPersonas.SingleAsync(x => x.Id == createdId);
+        Assert.Equal(AiPersonaVisibility.Private, createdAiPersona.Visibility);
+        Assert.Equal(Guid.Parse(TestConstants.TestUserId), createdAiPersona.UserId);
     }
 
     [Fact]
@@ -139,9 +139,9 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
     }
 
     [Fact]
-    public async Task Update_Should_NotPromoteMentorToPublic_EvenIfPublicVisibilityIsProvided()
+    public async Task Update_Should_NotPromoteAiPersonaToPublic_EvenIfPublicVisibilityIsProvided()
     {
-        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Existing Mentor",
             description: "Initial description",
@@ -153,7 +153,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
 
         var updatePayload = new
         {
-            Id = mentor.Id,
+            Id = aiPersona.Id,
             Name = "Updated Mentor",
             Description = "Updated description",
             Characteristics = "Focused,Clear",
@@ -166,11 +166,11 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var updatedMentor = await DbContext.AiPersonas
+        var updatedAiPersona = await DbContext.AiPersonas
             .AsNoTracking()
-            .SingleAsync(x => x.Id == mentor.Id);
-        Assert.Equal(AiPersonaVisibility.Private, updatedMentor.Visibility);
-        Assert.Equal("Calm, precise and practical", updatedMentor.VoiceProfile);
+            .SingleAsync(x => x.Id == aiPersona.Id);
+        Assert.Equal(AiPersonaVisibility.Private, updatedAiPersona.Visibility);
+        Assert.Equal("Calm, precise and practical", updatedAiPersona.VoiceProfile);
     }
 
     [Fact]
@@ -191,9 +191,9 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
     }
 
     [Fact]
-    public async Task UpdatePublic_Should_UpdateSystemOwnedPublicMentor_When_UserIsAdmin()
+    public async Task UpdatePublic_Should_UpdateSystemOwnedPublicAiPersona_When_UserIsAdmin()
     {
-        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Public Mentor",
             description: "Initial public description",
@@ -208,7 +208,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
 
         var payload = new
         {
-            Id = mentor.Id,
+            Id = aiPersona.Id,
             Name = "Updated Public Mentor",
             Description = "Updated public description",
             Characteristics = "Focused,Analytical",
@@ -228,26 +228,26 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var updatedMentor = await DbContext.AiPersonas
+        var updatedAiPersona = await DbContext.AiPersonas
             .AsNoTracking()
-            .SingleAsync(x => x.Id == mentor.Id);
+            .SingleAsync(x => x.Id == aiPersona.Id);
 
-        Assert.Equal("Updated Public Mentor", updatedMentor.Name);
-        Assert.Equal("Updated public description", updatedMentor.Description);
-        Assert.Equal("Focused,Analytical", updatedMentor.Characteristics);
-        Assert.Equal("Direct and practical", updatedMentor.VoiceProfile);
-        Assert.Equal("lucidicon:Bot", updatedMentor.AvatarSource);
-        Assert.Equal(AiPersonaType.Inspired, updatedMentor.Type);
-        Assert.Equal(77, updatedMentor.AdoptionCount);
-        Assert.Equal(AiPersonaVisibility.Public, updatedMentor.Visibility);
-        Assert.Equal(Guid.Empty, updatedMentor.UserId);
-        Assert.Equal(EntityStatus.Active, updatedMentor.Status);
+        Assert.Equal("Updated Public Mentor", updatedAiPersona.Name);
+        Assert.Equal("Updated public description", updatedAiPersona.Description);
+        Assert.Equal("Focused,Analytical", updatedAiPersona.Characteristics);
+        Assert.Equal("Direct and practical", updatedAiPersona.VoiceProfile);
+        Assert.Equal("lucidicon:Bot", updatedAiPersona.AvatarSource);
+        Assert.Equal(AiPersonaType.Inspired, updatedAiPersona.Type);
+        Assert.Equal(77, updatedAiPersona.AdoptionCount);
+        Assert.Equal(AiPersonaVisibility.Public, updatedAiPersona.Visibility);
+        Assert.Equal(Guid.Empty, updatedAiPersona.UserId);
+        Assert.Equal(EntityStatus.Active, updatedAiPersona.Status);
     }
 
     [Fact]
     public async Task UpdatePublic_Should_ReturnForbidden_When_UserIsNotAdmin()
     {
-        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Public Mentor",
             description: "Initial public description",
@@ -260,7 +260,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
 
         var payload = new
         {
-            Id = mentor.Id,
+            Id = aiPersona.Id,
             Name = "Blocked Update",
             Description = "Should not update",
             Characteristics = "Focused",
@@ -326,7 +326,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
     [Fact]
     public async Task UpdatePublic_Should_ReturnBadRequest_When_AdoptionCountIsNegative()
     {
-        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Public Mentor",
             description: "Initial public description",
@@ -339,7 +339,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
 
         var payload = new
         {
-            Id = mentor.Id,
+            Id = aiPersona.Id,
             Name = "Updated Public Mentor",
             Description = "Updated description",
             Characteristics = "Focused,Clear",
@@ -360,9 +360,9 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
     }
 
     [Fact]
-    public async Task DeletePublic_Should_DeleteSystemOwnedPublicMentor_When_UserIsAdmin()
+    public async Task DeletePublic_Should_DeleteSystemOwnedPublicAiPersona_When_UserIsAdmin()
     {
-        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Delete Me",
             description: "Public mentor to delete",
@@ -372,19 +372,19 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
             status: EntityStatus.Active,
             userId: Guid.Empty);
 
-        var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/ai-personas/public/{mentor.Id}");
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/ai-personas/public/{aiPersona.Id}");
         request.Headers.Add(TestConstants.TestAdminHeader, "true");
 
         var response = await Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.False(await DbContext.AiPersonas.AnyAsync(x => x.Id == mentor.Id));
+        Assert.False(await DbContext.AiPersonas.AnyAsync(x => x.Id == aiPersona.Id));
     }
 
     [Fact]
     public async Task DeletePublic_Should_ReturnForbidden_When_UserIsNotAdmin()
     {
-        var mentor = await TestDataSeeder.AddAiPersonaAsync(
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(
             DbContext,
             name: "Delete Me",
             description: "Public mentor to delete",
@@ -394,7 +394,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
             status: EntityStatus.Active,
             userId: Guid.Empty);
 
-        var response = await Client.DeleteAsync($"/api/ai-personas/public/{mentor.Id}");
+        var response = await Client.DeleteAsync($"/api/ai-personas/public/{aiPersona.Id}");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -411,7 +411,7 @@ public class CreatePublicAiPersonaTests(CustomWebApplicationFactory factory) : B
     }
 
     [Fact]
-    public async Task GetPublic_Should_IncludeSystemOwnedMentor()
+    public async Task GetPublic_Should_IncludeSystemOwnedAiPersona()
     {
         var createPayload = new
         {
