@@ -103,11 +103,6 @@ namespace JAM.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedOn")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("ResultStatus")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("bit");
 
@@ -125,6 +120,11 @@ namespace JAM.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20000)
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResultStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Snapshot")
                         .IsRequired()
@@ -144,7 +144,9 @@ namespace JAM.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[IsFavorite] = 1");
 
-                    b.ToTable("AiAnalyses", t =>
+                    b.HasIndex("UserId", "CreatedOn");
+
+                    b.ToTable("AiAnalyses", null, t =>
                         {
                             t.HasCheckConstraint("CK_AiAnalyses_ResultJson_IsJson", "ISJSON([ResultJson]) = 1");
                         });
@@ -347,6 +349,8 @@ namespace JAM.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("JournalId");
+
+                    b.HasIndex("UserId", "CreatedOn");
 
                     b.ToTable("JournalItems", t =>
                         {

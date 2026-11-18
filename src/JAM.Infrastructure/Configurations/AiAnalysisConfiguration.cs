@@ -36,5 +36,7 @@ public class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnalysis>
             .WithMany(a => a.AiAnalyses)
             .HasForeignKey(p => p.AiPersonaId)
             .OnDelete(DeleteBehavior.Cascade);
+        
+        builder.HasIndex(p => new { p.UserId, p.CreatedOn });
     }
 }

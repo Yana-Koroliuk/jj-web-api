@@ -9,12 +9,14 @@ var services = builder.Services;
 var configuration = builder.Configuration;
 
 services.AddHttpContextAccessor();
+services.AddSingleton(TimeProvider.System);
 
 services.AddInfrastructure(configuration);
 services.AddRequiredConfiguration(configuration);
 services.AddApplication();
 
 services.AddQuotaConfiguration(configuration);
+services.AddRateLimitingConfiguration(configuration);
 
 services.AddCorsPolicy();
 
@@ -52,9 +54,13 @@ app.MapDefaultEndpoints();
 
 app.UseExceptionHandler();
 
+app.UseRouting();
+
 app.UseCors();
 
 app.UseAuthentication();
+
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

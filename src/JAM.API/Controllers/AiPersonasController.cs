@@ -6,10 +6,12 @@ using JAM.Application.AiPersonas.Adopt;
 using JAM.Application.AiPersonas.Create;
 using JAM.Application.AiPersonas.CreatePublic;
 using JAM.Application.AiPersonas.Delete;
+using JAM.Application.AiPersonas.DeletePublic;
 using JAM.Application.AiPersonas.Get;
 using JAM.Application.AiPersonas.GetById;
 using JAM.Application.AiPersonas.GetPublic;
 using JAM.Application.AiPersonas.Update;
+using JAM.Application.AiPersonas.UpdatePublic;
 using JAM.Application.AiPersonas.UpdateStatus;
 using JAM.Application.DTOs;
 using JAM.Domain.Abstractions;
@@ -27,9 +29,11 @@ public class AiPersonasController(
     IQueryHandler<GetPublicAiPersonasQuery, PagedResult<AiPersonaDto>> getPublicHandler,
     IQueryHandler<GetAiAnalysesByAiPersonaIdQuery, List<AiAnalysisDto>> getAiAnalysesHandler,
     ICommandHandler<UpdateAiPersonaCommand, int> updateHandler,
+    ICommandHandler<UpdatePublicAiPersonaCommand, int> updatePublicHandler,
     ICommandHandler<UpdateAiPersonaStatusCommand, int> updateStatusHandler,
     ICommandHandler<AdoptAiPersonaCommand, int> adoptHandler,
-    ICommandHandler<DeleteAiPersonaCommand> deleteHandler) : ApiController
+    ICommandHandler<DeleteAiPersonaCommand> deleteHandler,
+    ICommandHandler<DeletePublicAiPersonaCommand> deletePublicHandler) : ApiController
 {
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAiPersonaCommand command, CancellationToken cancellationToken)
@@ -82,6 +86,14 @@ public class AiPersonasController(
         return Ok(result);
     }
 
+    [Authorize(Roles = "admin")]
+    [HttpPut("public")]
+    public async Task<IActionResult> UpdatePublic([FromBody] UpdatePublicAiPersonaCommand command, CancellationToken cancellationToken)
+    {
+        var result = await updatePublicHandler.Handle(command, cancellationToken);
+        return Ok(result);
+    }
+
     [HttpPost("{id}/adopt")]
     public async Task<IActionResult> Adopt([FromRoute] int id, CancellationToken cancellationToken)
     {
@@ -108,6 +120,14 @@ public class AiPersonasController(
     public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
     {
         await deleteHandler.Handle(new DeleteAiPersonaCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "admin")]
+    [HttpDelete("public/{id}")]
+    public async Task<IActionResult> DeletePublic([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        await deletePublicHandler.Handle(new DeletePublicAiPersonaCommand(id), cancellationToken);
         return NoContent();
     }
 }

@@ -21,5 +21,7 @@ public class JournalItemConfiguration : IEntityTypeConfiguration<JournalItem>
             .WithMany(j => j.JournalItems)
             .HasForeignKey(ji => ji.JournalId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(ji => new { ji.UserId, ji.CreatedOn });
     }
 }

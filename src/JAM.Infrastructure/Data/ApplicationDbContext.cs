@@ -69,14 +69,22 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                     entry.Entity.CreatedBy = userId;
                 }
 
-                logger.LogInformation("Auditable entity added by {UserId} at {Time}: {@Entity}.", entry.Entity.CreatedBy, entry.Entity.CreatedOn, entry.Entity);
+                logger.LogInformation(
+                    "Auditable entity added by {UserId} at {Time}. EntityType: {EntityType}.",
+                    entry.Entity.CreatedBy,
+                    entry.Entity.CreatedOn,
+                    entry.Metadata.ClrType.Name);
             }
             else if (entry.State is EntityState.Modified)
             {
                 entry.Entity.ModifiedOn = DateTimeOffset.UtcNow;
                 entry.Entity.ModifiedBy = userId;
 
-                logger.LogInformation("Auditable entity modified by {UserId} at {Time}: {@Entity}.", userId, entry.Entity.ModifiedOn, entry.Entity);
+                logger.LogInformation(
+                    "Auditable entity modified by {UserId} at {Time}. EntityType: {EntityType}.",
+                    userId,
+                    entry.Entity.ModifiedOn,
+                    entry.Metadata.ClrType.Name);
             }
         }
     }

@@ -11,11 +11,25 @@ public class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        if (Request.Headers.TryGetValue(TestConstants.TestAnonymousHeader, out var anonymousHeader) &&
+            bool.TryParse(anonymousHeader.ToString(), out var anonymous) &&
+            anonymous)
+        {
+            return Task.FromResult(AuthenticateResult.NoResult());
+        }
+
+        var userId = Request.Headers.TryGetValue(TestConstants.TestUserIdHeader, out var userIdHeader) &&
+            !string.IsNullOrWhiteSpace(userIdHeader.ToString())
+                ? userIdHeader.ToString()
+                : TestConstants.TestUserId;
+
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.Name, TestConstants.TestUserName),
-            new Claim(ClaimTypes.NameIdentifier, TestConstants.TestUserId),
-            new Claim(ClaimTypes.Email, TestConstants.TestUserEmail)
+            new Claim(ClaimTypes.NameIdentifier, userId),
+            new Claim(ClaimTypes.Email, userId == TestConstants.TestUserId
+                ? TestConstants.TestUserEmail
+                : $"user.{userId[..Math.Min(8, userId.Length)]}@jam.local")
         };
 
         if (Request.Headers.TryGetValue(TestConstants.TestAdminHeader, out var adminHeader) &&

@@ -152,7 +152,7 @@ internal sealed class FakeChatClient : IChatClient
 
         if (combined.Contains("[FORCE_SHORT_ENTRY_PARAPHRASE]", StringComparison.Ordinal))
         {
-            return (ThrowProviderException: false, Content: BuildShortEntryParaphraseValidJson(evidenceAnchor), DelayMs: 0);
+            return (ThrowProviderException: false, Content: BuildShortJournalItemParaphraseValidJson(evidenceAnchor), DelayMs: 0);
         }
 
         if (combined.Contains("[FORCE_SINGLE_INSIGHT]", StringComparison.Ordinal))
@@ -338,7 +338,7 @@ internal sealed class FakeChatClient : IChatClient
             """;
     }
 
-    private static string BuildShortEntryParaphraseValidJson(string evidenceAnchor)
+    private static string BuildShortJournalItemParaphraseValidJson(string evidenceAnchor)
     {
         var paraphraseEvidence = $"{evidenceAnchor} anchor".Trim();
         var evidenceJson = JsonSerializer.Serialize(paraphraseEvidence);
@@ -845,11 +845,11 @@ internal sealed class FakeChatClient : IChatClient
                 return (false, BuildEmptyPatternCandidatesJson(), 0);
             }
 
-            var entries = journalItems.Take(2).ToList();
+            var patternJournalItems = journalItems.Take(2).ToList();
             var candidates = new[]
             {
-                CreatePatternCandidateObject("Pressure avoidance loop", entries),
-                CreatePatternCandidateObject("Pressure-avoidance loop!!!", entries)
+                CreatePatternCandidateObject("Pressure avoidance loop", patternJournalItems),
+                CreatePatternCandidateObject("Pressure-avoidance loop!!!", patternJournalItems)
             };
 
             return (false, JsonSerializer.Serialize(candidates), 0);
@@ -1026,7 +1026,7 @@ internal sealed class FakeChatClient : IChatClient
 
     private static object CreatePatternCandidateObject(
         string title,
-        IReadOnlyList<(int Id, int JournalId, string Excerpt)> entries)
+        IReadOnlyList<(int Id, int JournalId, string Excerpt)> journalItems)
     {
         return new
         {
@@ -1034,11 +1034,11 @@ internal sealed class FakeChatClient : IChatClient
             summary = "This repeated pattern shows up across multiple recent journal items.",
             category = "focus",
             confidenceScore = 84,
-            evidence = entries
+            evidence = journalItems
                 .Take(3)
-                .Select((entry, index) => CreateEvidenceObject(
-                    entry.Id,
-                    entry.Excerpt,
+                .Select((journalItem, index) => CreateEvidenceObject(
+                    journalItem.Id,
+                    journalItem.Excerpt,
                     index == 0 ? "exactExcerpt" : "closeParaphrase",
                     84 - (index * 4)))
                 .ToArray()

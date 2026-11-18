@@ -83,6 +83,7 @@ internal static class TestDataSeeder
         string? characteristics = "Calm",
         string? voiceProfile = null,
         string avatarSource = "icon:Bot",
+        int adoptionCount = 0,
         AiPersonaType type = AiPersonaType.Custom,
         AiPersonaVisibility visibility = AiPersonaVisibility.Private,
         EntityStatus status = EntityStatus.Active,
@@ -96,6 +97,7 @@ internal static class TestDataSeeder
             Characteristics = characteristics,
             VoiceProfile = voiceProfile,
             AvatarSource = avatarSource,
+            AdoptionCount = adoptionCount,
             Type = type,
             Visibility = visibility,
             Status = status

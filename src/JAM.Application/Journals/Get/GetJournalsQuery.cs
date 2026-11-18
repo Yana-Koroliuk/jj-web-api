@@ -46,7 +46,7 @@ public class GetJournalsQueryHandler(IApplicationDbContext context, IUserContext
     // TODO: Move to a shared utility class if needed elsewhere
     private static int CalculateStreak(IEnumerable<JournalItem> items)
     {
-        var entryDates = items
+        var journalItemDates = items
             .Select(ji => ji.CreatedOn.Date)
             .Distinct()
             .OrderByDescending(date => date)
@@ -55,7 +55,7 @@ public class GetJournalsQueryHandler(IApplicationDbContext context, IUserContext
         var streak = 0;
         var currentDate = DateTimeOffset.UtcNow.Date;
 
-        foreach (var date in entryDates)
+        foreach (var date in journalItemDates)
         {
             if (date == currentDate)
             {

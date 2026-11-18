@@ -20,5 +20,7 @@ public sealed class CreatePublicAiPersonaCommandValidator : AbstractValidator<Cr
         RuleFor(x => x.Type)
             .NotEmpty()
             .IsEnumName(typeof(AiPersonaType), caseSensitive: false);
+
+        RuleFor(x => x.AdoptionCount).GreaterThanOrEqualTo(0);
     }
 }

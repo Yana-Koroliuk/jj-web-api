@@ -1,3 +1,4 @@
+using JAM.API.RateLimiting;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.ActionItems.ConvertRecommendation;
 using JAM.Application.AiAnalyses.Create;
@@ -6,6 +7,7 @@ using JAM.Application.AiAnalyses.GetById;
 using JAM.Application.AiAnalyses.SetFavorite;
 using JAM.Application.DTOs;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace JAM.API.Controllers;
 
@@ -16,6 +18,7 @@ public class AiAnalysesController(
     IQueryHandler<GetAiAnalysesQuery, List<AiAnalysisDto>> getAllHandler,
     IQueryHandler<GetAiAnalysisByIdQuery, AiAnalysisDto> getByIdHandler) : ApiController
 {
+    [EnableRateLimiting(RateLimitingPolicyNames.AiWrite)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAiAnalysisCommand command, CancellationToken cancellationToken)
     {

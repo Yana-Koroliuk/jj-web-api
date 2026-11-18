@@ -26,7 +26,7 @@ public class RestoreAiPersonaTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Restore_Should_ReturnForbidden_When_FreeUserReachedTotalMentorLimit()
+    public async Task Restore_Should_ReturnForbidden_When_FreeUserReachedTotalAiPersonaLimit()
     {
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Archetype);
@@ -49,7 +49,7 @@ public class RestoreAiPersonaTests(CustomWebApplicationFactory factory) : BaseIn
     }
 
     [Fact]
-    public async Task Restore_Should_ReturnForbidden_When_FreeUserReachedCustomMentorLimit()
+    public async Task Restore_Should_ReturnForbidden_When_FreeUserReachedCustomAiPersonaLimit()
     {
         await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
 

@@ -1,3 +1,4 @@
+using JAM.API.RateLimiting;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.ActionItems.GetByJournalItemId;
 using JAM.Application.AiAnalyses.GetByJournalItemId;
@@ -10,6 +11,7 @@ using JAM.Application.JournalItems.UpdateContent;
 using JAM.Application.JournalItems.UpdateMetadata;
 using JAM.Application.UserPatterns.Create;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace JAM.API.Controllers;
 
@@ -60,6 +62,7 @@ public class JournalItemsController(
         return Ok(result);
     }
 
+    [EnableRateLimiting(RateLimitingPolicyNames.AiWrite)]
     [HttpPost("{id}/user-patterns")]
     public async Task<IActionResult> CreateUserPatterns([FromRoute] int id, CancellationToken cancellationToken)
     {

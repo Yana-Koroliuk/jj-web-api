@@ -24,11 +24,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     private readonly MsSqlContainer _msSqlContainer = new MsSqlBuilder().Build();
     private Respawner _respawner = default!;
 
+    protected virtual IDictionary<string, string?> GetConfigurationOverrides()
+    {
+        return new Dictionary<string, string?>();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, configurationBuilder) =>
         {
-            configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
+            var configurationValues = new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = _msSqlContainer.GetConnectionString(),
                 ["Security:Jwt:Audience"] = "account",
@@ -52,8 +57,20 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 ["Quotas:FreeTier:UserPatternsPerDay"] = "3",
                 ["Quotas:FreeTier:AiPersonasTotal"] = "3",
                 ["Quotas:FreeTier:AiPersonasCustom"] = "1",
+                ["RateLimiting:Enabled"] = "true",
+                ["RateLimiting:AiWrite:PermitLimit"] = "1000",
+                ["RateLimiting:AiWrite:ReplenishmentPeriodSeconds"] = "1",
+                ["RateLimiting:BillingWrite:PermitLimit"] = "1000",
+                ["RateLimiting:BillingWrite:WindowSeconds"] = "60",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:5173"
-            });
+            };
+
+            foreach (var pair in GetConfigurationOverrides())
+            {
+                configurationValues[pair.Key] = pair.Value;
+            }
+
+            configurationBuilder.AddInMemoryCollection(configurationValues);
         });
 
         builder.ConfigureServices(services =>
