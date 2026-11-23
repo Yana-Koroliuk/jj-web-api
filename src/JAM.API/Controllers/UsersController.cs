@@ -1,6 +1,7 @@
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.DTOs;
 using JAM.Application.Stripe.GetFeatures;
+using JAM.Application.Users.GetProfile;
 using JAM.Application.Users.GetQuotas;
 using JAM.Application.Users.UpdateProfile;
 using Microsoft.AspNetCore.Mvc;
@@ -9,9 +10,17 @@ namespace JAM.API.Controllers;
 
 public class UsersController(
     ICommandHandler<UpdateUserProfileCommand> updateProfileHandler,
+    IQueryHandler<GetUserProfileQuery, UserProfileDto> getProfileHandler,
     IQueryHandler<GetSubscriptionFeaturesQuery, SubscriptionFeaturesDto> getFeaturesHandler,
     IQueryHandler<GetUserQuotasQuery, UserQuotasDto> getUserQuotasHandler) : ApiController
 {
+    [HttpGet("profile")]
+    public async Task<IActionResult> GetProfile(CancellationToken cancellationToken)
+    {
+        var result = await getProfileHandler.Handle(new GetUserProfileQuery(), cancellationToken);
+        return Ok(result);
+    }
+
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateUserProfileCommand command, CancellationToken cancellationToken)
     {

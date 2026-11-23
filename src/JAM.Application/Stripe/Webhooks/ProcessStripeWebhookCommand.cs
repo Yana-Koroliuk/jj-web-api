@@ -89,6 +89,7 @@ public class ProcessStripeWebhookCommandHandler(
         catch (Exception ex)
         {
             logger.LogError(ex, "Error processing Stripe webhook event.");
+            throw;
         }
     }
 

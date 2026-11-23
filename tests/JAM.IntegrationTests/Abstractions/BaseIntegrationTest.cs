@@ -8,6 +8,8 @@ public abstract class BaseIntegrationTest : IClassFixture<CustomWebApplicationFa
 {
     private readonly IServiceScope _scope;
     private readonly Func<Task> _resetDatabase;
+    private readonly FakeIdentityProviderState _fakeIdentityProviderState;
+    private readonly FakeStripeWebhookHandlerState _fakeStripeWebhookHandlerState;
 
     protected ApplicationDbContext DbContext { get; }
 
@@ -19,6 +21,8 @@ public abstract class BaseIntegrationTest : IClassFixture<CustomWebApplicationFa
     {
         _scope = factory.Services.CreateScope();
         _resetDatabase = factory.ResetDatabaseAsync;
+        _fakeIdentityProviderState = factory.FakeIdentityProviderState;
+        _fakeStripeWebhookHandlerState = factory.FakeStripeWebhookHandlerState;
 
         DbContext = _scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -27,7 +31,27 @@ public abstract class BaseIntegrationTest : IClassFixture<CustomWebApplicationFa
         Faker = new Faker();
     }
 
-    public Task InitializeAsync() => _resetDatabase();
+    public async Task InitializeAsync()
+    {
+        _fakeIdentityProviderState.Reset();
+        _fakeStripeWebhookHandlerState.Reset();
+        await _resetDatabase();
+    }
+
+    protected void ThrowOnGetUser(Exception exception)
+    {
+        _fakeIdentityProviderState.GetUserException = exception;
+    }
+
+    protected void ThrowOnUpdateUser(Exception exception)
+    {
+        _fakeIdentityProviderState.UpdateUserException = exception;
+    }
+
+    protected void ThrowOnStripeWebhookProcessing(Exception exception)
+    {
+        _fakeStripeWebhookHandlerState.ProcessingException = exception;
+    }
 
     public Task DisposeAsync() => Task.CompletedTask;
 
