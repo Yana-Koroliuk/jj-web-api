@@ -24,6 +24,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     private readonly MsSqlContainer _msSqlContainer = new MsSqlBuilder().Build();
     private Respawner _respawner = default!;
 
+    internal FakeIdentityProviderState FakeIdentityProviderState { get; } = new();
+
+    internal FakeStripeWebhookHandlerState FakeStripeWebhookHandlerState { get; } = new();
+
     protected virtual IDictionary<string, string?> GetConfigurationOverrides()
     {
         return new Dictionary<string, string?>();
@@ -96,6 +100,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             services.AddSingleton<IChatClient, FakeChatClient>();
 
             services.RemoveAll(typeof(IIdentityProvider));
+            services.AddSingleton(FakeIdentityProviderState);
             services.AddScoped<IIdentityProvider, FakeIdentityProvider>();
 
             services.RemoveAll(typeof(IQueryHandler<GetAvailablePlansQuery, List<PlanDto>>));
@@ -108,6 +113,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             services.AddScoped<ICommandHandler<CreateCustomerPortalSessionCommand, SessionDto>, FakeCreateCustomerPortalSessionCommandHandler>();
 
             services.RemoveAll(typeof(ICommandHandler<ProcessStripeWebhookCommand>));
+            services.AddSingleton(FakeStripeWebhookHandlerState);
             services.AddScoped<ICommandHandler<ProcessStripeWebhookCommand>, FakeStripeWebhookHandler>();
         });
     }

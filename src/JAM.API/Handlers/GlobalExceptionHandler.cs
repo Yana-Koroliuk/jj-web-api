@@ -2,17 +2,22 @@
 using JAM.Application.Abstractions.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 
 namespace JAM.API.Handlers;
 
 public class GlobalExceptionHandler : IExceptionHandler
 {
     private readonly ILogger<GlobalExceptionHandler> _logger;
+    private readonly IProblemDetailsService _problemDetailsService;
     private readonly Dictionary<Type, Func<HttpContext, Exception, CancellationToken, Task>> _exceptionHandlers;
 
-    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+    public GlobalExceptionHandler(
+        ILogger<GlobalExceptionHandler> logger,
+        IProblemDetailsService problemDetailsService)
     {
         _logger = logger;
+        _problemDetailsService = problemDetailsService;
         _exceptionHandlers = new()
         {
             { typeof(ValidationException), HandleFluentValidationExceptionAsync },
@@ -20,7 +25,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             { typeof(NotFoundException), HandleNotFoundExceptionAsync },
             { typeof(BadRequestException), HandleBadRequestExceptionAsync },
             { typeof(ConflictException), HandleConflictExceptionAsync },
-            { typeof(QuotasValidationException), HandleQuotasValidationExceptionAsync }
+            { typeof(QuotasValidationException), HandleQuotasValidationExceptionAsync },
+            { typeof(UpstreamDependencyException), HandleUpstreamDependencyExceptionAsync }
         };
     }
 
@@ -61,6 +67,18 @@ public class GlobalExceptionHandler : IExceptionHandler
         await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
     }
 
+    private async Task HandleUpstreamDependencyExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
+    {
+        var problemDetails = new ProblemDetails
+        {
+            Status = StatusCodes.Status502BadGateway,
+            Title = "Bad Gateway",
+            Detail = ex.Message
+        };
+
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
+    }
+
     private async Task HandleConflictExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
     {
         var problemDetails = new ProblemDetails
@@ -70,7 +88,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             Detail = ex.Message
         };
 
-        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
     }
 
     private async Task HandleFluentValidationExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
@@ -90,7 +108,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             }
         };
 
-        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
     }
 
     private async Task HandleUnauthorizedAccessExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
@@ -102,7 +120,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             Detail = "You are not authorized to access this resource."
         };
 
-        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
     }
 
     private async Task HandleNotFoundExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
@@ -114,7 +132,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             Detail = ex.Message
         };
 
-        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
     }
 
     private async Task HandleBadRequestExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
@@ -126,7 +144,7 @@ public class GlobalExceptionHandler : IExceptionHandler
             Detail = ex.Message
         };
 
-        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
     }
 
     private async Task HandleGenericExceptionAsync(HttpContext httpContext, Exception ex, CancellationToken cancellationToken)
@@ -140,14 +158,21 @@ public class GlobalExceptionHandler : IExceptionHandler
             Detail = "An unexpected error occurred. Please try again later."
         };
 
-        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken);
+        await WriteProblemDetailsAsync(httpContext, problemDetails, cancellationToken, ex);
     }
 
-    private static async Task WriteProblemDetailsAsync(HttpContext httpContext, ProblemDetails problemDetails, CancellationToken cancellationToken)
+    private async Task WriteProblemDetailsAsync(
+        HttpContext httpContext,
+        ProblemDetails problemDetails,
+        CancellationToken cancellationToken,
+        Exception? exception = null)
     {
-        httpContext.Response.ContentType = "application/json";
         httpContext.Response.StatusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
-
-        await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+        await _problemDetailsService.WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            ProblemDetails = problemDetails,
+            Exception = exception
+        });
     }
 }
