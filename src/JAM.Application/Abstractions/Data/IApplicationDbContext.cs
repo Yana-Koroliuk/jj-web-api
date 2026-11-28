@@ -4,6 +4,7 @@ using JAM.Domain.AiPersonas;
 using JAM.Domain.Feedback;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
+using JAM.Domain.Rag;
 using JAM.Domain.Stripe;
 using JAM.Domain.Tags;
 using JAM.Domain.UserPatterns;
@@ -20,6 +21,7 @@ public interface IApplicationDbContext
     DbSet<UserFeedback> UserFeedbacks { get; }
     DbSet<Journal> Journals { get; }
     DbSet<JournalItem> JournalItems { get; }
+    DbSet<RagDocumentIndexState> RagDocumentIndexStates { get; }
     DbSet<StripeMapping> StripeMappings { get; }
     DbSet<StripeFeature> Features { get; }
     DbSet<Tag> Tags { get; }
