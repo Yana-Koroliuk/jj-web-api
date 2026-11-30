@@ -1,7 +1,9 @@
-﻿using JAM.Application.Abstractions.Configuration;
+using JAM.Application.Abstractions.Ai;
+using JAM.Application.Abstractions.Configuration;
 using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Identity;
 using JAM.Application.Abstractions.Security;
+using JAM.Infrastructure.AI;
 using JAM.Infrastructure.Data;
 using JAM.Infrastructure.Identity.Keycloak;
 using JAM.Infrastructure.Security;
@@ -38,6 +40,11 @@ public static class DependencyInjection
 
         services.AddHttpClient("keycloak-auth");
         services.AddHttpClient("keycloak-admin");
+        services.AddHttpClient("openai-embeddings");
+        services.AddHttpClient("azure-ai-search-rag");
+
+        services.AddScoped<ITextEmbeddingService, OpenAiTextEmbeddingService>();
+        services.AddScoped<IAiAnalysisRagSearchClient, AzureAiSearchRagSearchClient>();
 
         services.AddScoped<IKeycloakTokenService, KeycloakTokenService>();
         services.AddScoped<IIdentityProvider, KeycloakIdentityProvider>();

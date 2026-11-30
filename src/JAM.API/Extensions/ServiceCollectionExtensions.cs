@@ -44,6 +44,11 @@ internal static class ServiceCollectionExtensions
             .Bind(configuration.GetSection(OpenAiOptions.SectionName))
             .ValidateOnStart();
 
+        services.AddSingleton<IValidateOptions<RagOptions>, RagOptionsValidator>();
+        services.AddOptions<RagOptions>()
+            .Bind(configuration.GetSection(RagOptions.SectionName))
+            .ValidateOnStart();
+
         services.AddSingleton<IValidateOptions<StripeOptions>, StripeOptionsValidator>();
         services.AddOptions<StripeOptions>()
             .Bind(configuration.GetSection(StripeOptions.SectionName))
