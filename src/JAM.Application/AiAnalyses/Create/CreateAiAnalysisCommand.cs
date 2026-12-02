@@ -1,5 +1,6 @@
-﻿using FluentValidation;
+using FluentValidation;
 using JAM.Application.AiAnalyses.Create.Analyses;
+using JAM.Application.AiAnalyses.Create.Rag;
 using JAM.Application.Abstractions.Data;
 using JAM.Application.Abstractions.Exceptions;
 using JAM.Application.Abstractions.Messaging;
@@ -15,7 +16,7 @@ public record CreateAiAnalysisCommand(int JournalItemId, int AiPersonaId) : ICom
 internal sealed class CreateAiAnalysisCommandHandler(
     IApplicationDbContext context,
     IUserContext userContext,
-    AiAnalysisContextProvider analysisContextProvider,
+    AiAnalysisRagContextProvider ragContextProvider,
     AiAnalysisPromptBuilder promptBuilder,
     AiAnalysisGenerator analysisGenerator,
     AiAnalysisWriter analysisWriter) : ICommandHandler<CreateAiAnalysisCommand, int>
@@ -58,12 +59,9 @@ internal sealed class CreateAiAnalysisCommandHandler(
             throw new ValidationException($"AiPersona with ID '{request.AiPersonaId}' has an empty description.");
         }
 
-        var recentJournalItems = await analysisContextProvider.GetRecentJournalItemsAsync(journalItem, cancellationToken);
-        var relevantUserPatterns = await analysisContextProvider.GetRelevantUserPatternsAsync(userContext.UserId, cancellationToken);
-        
+        var ragContext = await ragContextProvider.GetContextAsync(journalItem, cancellationToken);
         var systemPrompt = promptBuilder.BuildSystemPrompt();
-        
-        var userPrompt = promptBuilder.BuildUserPrompt(journalItem, aiPersona, recentJournalItems, relevantUserPatterns);
+        var userPrompt = promptBuilder.BuildUserPrompt(journalItem, aiPersona, ragContext);
 
         var analysisResult = await analysisGenerator.GenerateAsync(systemPrompt, userPrompt, aiPersona, journalItem, cancellationToken);
 

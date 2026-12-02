@@ -1,10 +1,11 @@
-﻿using FluentValidation;
-using JAM.Application.AiAnalyses.Create;
-using JAM.Application.AiAnalyses.Create.Analyses;
-using JAM.Application.UserPatterns.Create.Patterns;
+using FluentValidation;
 using JAM.Application.Abstractions.Behaviors;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.Abstractions.Quotas;
+using JAM.Application.AiAnalyses.Create;
+using JAM.Application.AiAnalyses.Create.Analyses;
+using JAM.Application.AiAnalyses.Create.Rag;
+using JAM.Application.UserPatterns.Create.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
@@ -41,7 +42,9 @@ public static class DependencyInjection
         services.AddScoped<IAiAnalysisResultJsonSerializer, AiAnalysisResultJsonSerializer>();
         services.AddScoped<IAiAnalysisResultValidator, AiAnalysisResultValidator>();
         services.AddScoped<AiAnalysisGenerator>();
-        services.AddScoped<AiAnalysisContextProvider>();
+        services.AddScoped<AiAnalysisRagContextProvider>();
+        services.AddScoped<AiAnalysisRagCorpusSynchronizer>();
+        services.AddScoped<AiAnalysisInternalGuidanceProvider>();
         services.AddScoped<AiAnalysisWriter>();
         services.AddScoped<UserPatternPromptBuilder>();
         services.AddScoped<IUserPatternCandidateJsonSerializer, UserPatternCandidateJsonSerializer>();

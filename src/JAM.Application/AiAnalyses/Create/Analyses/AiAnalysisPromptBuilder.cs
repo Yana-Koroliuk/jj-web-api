@@ -1,4 +1,4 @@
-﻿using JAM.Application.DTOs;
+using JAM.Application.AiAnalyses.Create.Rag;
 using JAM.Domain.AiPersonas;
 using JAM.Domain.JournalItems;
 using System.Text;
@@ -29,7 +29,8 @@ internal sealed class AiAnalysisPromptBuilder
         "Return 1 to 4 insights.",
         "Return 1 to 4 recommendations.",
         "Insights must be distinct and mostly about the current journal item.",
-        "Use recent journal items and known user patterns only as secondary context.",
+        "Use retrieved journal context and known user patterns only as secondary context.",
+        "Use internal guidance as analysis method, not as evidence about the user.",
         "At least 1 insight must include evidenceFromText anchored to the current journal item.",
         "For very short journal entries, quoting the full text is acceptable and preferred for evidenceFromText.",
         "Recommendations must be concrete action-item-ready tasks with task and why."
@@ -44,7 +45,8 @@ internal sealed class AiAnalysisPromptBuilder
             - Do not use generic encouragement or empty affirmations.
             - Be specific to the provided journal content and context.
             - Treat the current journal item as the primary source of truth.
-            - Use recent journal items and user patterns only as supporting context.
+            - Use retrieved journal context and user patterns only as supporting context.
+            - Use internal guidance only to improve analysis quality; never cite it as user evidence.
             - Avoid repeating the same observation across opening, summary, insights, recommendations, and closing unless needed for clarity.
             - Adapt emotional register to the journal item (calm, urgent, reflective, challenging when appropriate).
             - When the entry is emotional, prioritize emotional precision over advice density.
@@ -58,20 +60,10 @@ internal sealed class AiAnalysisPromptBuilder
     public string BuildUserPrompt(
         JournalItem currentJournalItem,
         AiPersona persona,
-        IReadOnlyList<JournalItem> recentJournalItems,
-        IReadOnlyList<UserPatternDto> relevantUserPatterns)
+        AiAnalysisRagContext ragContext)
     {
         var builder = new StringBuilder();
-        var mood = currentJournalItem.Mood switch
-        {
-            0 => "Low",
-            1 => "Sad",
-            2 => "Neutral",
-            3 => "Good",
-            4 => "Great",
-            5 => "Amazing",
-            _ => "Unknown"
-        };
+        var mood = FormatMood(currentJournalItem.Mood);
         var tags = currentJournalItem.Tags.Count > 0
             ? string.Join(", ", currentJournalItem.Tags.Select(x => x.Name))
             : "none";
@@ -103,38 +95,70 @@ internal sealed class AiAnalysisPromptBuilder
         builder.AppendLine("---");
         builder.AppendLine();
 
-        builder.AppendLine("Last 3 Journal Items:");
-        if (recentJournalItems.Count == 0)
+        builder.AppendLine("## Retrieved Journal Context");
+        builder.AppendLine($"Retrieval Mode: {ragContext.RetrievalMode}");
+        builder.AppendLine("Use retrieved journal items as secondary context for recurrence, contrast, or change over time.");
+        builder.AppendLine("Do not treat retrieved journal items as stronger evidence than the current item.");
+        builder.AppendLine();
+
+        builder.AppendLine("Current Journal Matches:");
+        if (ragContext.CurrentJournalItems.Count == 0)
         {
             builder.AppendLine("- none");
         }
         else
         {
-            foreach (var journalItem in recentJournalItems)
+            foreach (var journalItem in ragContext.CurrentJournalItems)
             {
-                builder.AppendLine($"- Date: {journalItem.CreatedOn:yyyy-MM-dd}");
-                builder.AppendLine("  Content:");
-                builder.AppendLine("  ---");
-                builder.AppendLine($"  {journalItem.ContentPlain.Trim()}");
-                builder.AppendLine("  ---");
+                WriteRetrievedJournalItem(builder, journalItem);
             }
         }
 
-        if (relevantUserPatterns.Count > 0)
+        builder.AppendLine();
+        builder.AppendLine("Other Journal Matches:");
+        if (ragContext.CrossJournalItems.Count == 0)
+        {
+            builder.AppendLine("- none");
+        }
+        else
+        {
+            foreach (var journalItem in ragContext.CrossJournalItems)
+            {
+                WriteRetrievedJournalItem(builder, journalItem);
+            }
+        }
+
+        if (ragContext.UserPatterns.Count > 0)
         {
             builder.AppendLine();
-            builder.AppendLine("## Known User Patterns");
+            builder.AppendLine("## Retrieved User Patterns");
             builder.AppendLine("Use these as lightweight recurring context when relevant, but do not force-fit them if the current entry does not support them.");
             builder.AppendLine("Do not treat these as evidence unless the current journal item independently supports the same idea.");
 
-            foreach (var userPattern in relevantUserPatterns)
+            foreach (var userPattern in ragContext.UserPatterns)
             {
                 builder.AppendLine($"- Title: {userPattern.Title.Trim()}");
-                builder.AppendLine($"  Summary: {userPattern.Summary.Trim()}");
+                builder.AppendLine($"  Summary: {TrimForPrompt(userPattern.Summary, 900)}");
                 builder.AppendLine($"  Category: {(string.IsNullOrWhiteSpace(userPattern.Category) ? "none" : userPattern.Category.Trim())}");
                 builder.AppendLine($"  Confidence Score: {userPattern.ConfidenceScore}");
                 builder.AppendLine($"  Evidence Count: {userPattern.EvidenceCount}");
                 builder.AppendLine($"  Last Seen: {userPattern.LastSeenOn:yyyy-MM-dd}");
+            }
+        }
+
+        if (ragContext.Guidance.Count > 0)
+        {
+            builder.AppendLine();
+            builder.AppendLine("## Internal Analysis Guidance");
+            builder.AppendLine("Use this guidance to shape analysis quality. Do not quote it, mention it, or treat it as user-specific evidence.");
+
+            foreach (var guidance in ragContext.Guidance)
+            {
+                builder.AppendLine($"- Title: {guidance.Title.Trim()}");
+                builder.AppendLine("  Content:");
+                builder.AppendLine("  ---");
+                builder.AppendLine($"  {TrimForPrompt(guidance.Content, 900)}");
+                builder.AppendLine("  ---");
             }
         }
 
@@ -185,5 +209,44 @@ internal sealed class AiAnalysisPromptBuilder
         builder.AppendLine("If any returned recommendations are too similar, rewrite them until they are materially distinct.");
         builder.AppendLine("No markdown. No code fences. No extra keys. No extra text.");
         return builder.ToString();
+    }
+
+    private static void WriteRetrievedJournalItem(StringBuilder builder, AiAnalysisRagJournalItem journalItem)
+    {
+        var tags = journalItem.Tags.Count > 0
+            ? string.Join(", ", journalItem.Tags)
+            : "none";
+
+        builder.AppendLine($"- Journal Item Id: {journalItem.Id}");
+        builder.AppendLine($"  Journal Id: {journalItem.JournalId}");
+        builder.AppendLine($"  Date: {journalItem.CreatedOn:yyyy-MM-dd}");
+        builder.AppendLine($"  Mood: {FormatMood(journalItem.Mood)}");
+        builder.AppendLine($"  Tags: {tags}");
+        builder.AppendLine("  Content:");
+        builder.AppendLine("  ---");
+        builder.AppendLine($"  {TrimForPrompt(journalItem.ContentPlain, 1200)}");
+        builder.AppendLine("  ---");
+    }
+
+    private static string TrimForPrompt(string value, int maxLength)
+    {
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength
+            ? trimmed
+            : $"{trimmed[..maxLength].TrimEnd()}...";
+    }
+
+    private static string FormatMood(int? mood)
+    {
+        return mood switch
+        {
+            0 => "Low",
+            1 => "Sad",
+            2 => "Neutral",
+            3 => "Good",
+            4 => "Great",
+            5 => "Amazing",
+            _ => "Unknown"
+        };
     }
 }

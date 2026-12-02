@@ -20,4 +20,8 @@
     <ProjectReference Include="..\JAM.Domain\JAM.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="AiAnalyses\Create\Rag\Guidance\*.md" />
+  </ItemGroup>
+
 </Project>
