@@ -1,4 +1,5 @@
-﻿using JAM.Application.Abstractions.Identity;
+using JAM.Application.Abstractions.Ai;
+using JAM.Application.Abstractions.Identity;
 using JAM.Application.Abstractions.Messaging;
 using JAM.Application.DTOs;
 using JAM.Application.Stripe.CreateSession;
@@ -27,6 +28,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     internal FakeIdentityProviderState FakeIdentityProviderState { get; } = new();
 
     internal FakeStripeWebhookHandlerState FakeStripeWebhookHandlerState { get; } = new();
+
+    internal FakeRagSearchClientState FakeRagSearchClientState { get; } = new();
 
     protected virtual IDictionary<string, string?> GetConfigurationOverrides()
     {
@@ -57,6 +60,13 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
                 ["Integrations:Stripe:ReturnUrl"] = "http://localhost:5173/app/journals",
                 ["Ai:OpenAi:ApiKey"] = "test-openai-api-key",
                 ["Ai:OpenAi:ModelName"] = "gpt-4o-mini",
+                ["Ai:OpenAi:EmbeddingModelName"] = "text-embedding-3-small",
+                ["Ai:OpenAi:EmbeddingDimensions"] = "16",
+                ["Ai:Rag:Enabled"] = "true",
+                ["Ai:Rag:AzureSearch:Endpoint"] = "https://test.search.windows.net",
+                ["Ai:Rag:AzureSearch:AdminKey"] = "test-search-admin-key",
+                ["Ai:Rag:AzureSearch:IndexName"] = "test-rag-index",
+                ["Ai:Rag:RetrievedUserPatternsLimit"] = "3",
                 ["Quotas:FreeTier:AiAnalysesPerDay"] = "3",
                 ["Quotas:FreeTier:UserPatternsPerDay"] = "3",
                 ["Quotas:FreeTier:AiPersonasTotal"] = "3",
@@ -99,6 +109,13 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             services.RemoveAll(typeof(IChatClient));
             services.AddSingleton<IChatClient, FakeChatClient>();
 
+            services.RemoveAll(typeof(ITextEmbeddingService));
+            services.AddSingleton<ITextEmbeddingService, FakeTextEmbeddingService>();
+
+            services.RemoveAll(typeof(IAiAnalysisRagSearchClient));
+            services.AddSingleton(FakeRagSearchClientState);
+            services.AddSingleton<IAiAnalysisRagSearchClient, FakeRagSearchClient>();
+
             services.RemoveAll(typeof(IIdentityProvider));
             services.AddSingleton(FakeIdentityProviderState);
             services.AddScoped<IIdentityProvider, FakeIdentityProvider>();
@@ -120,6 +137,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
 
     public async Task ResetDatabaseAsync()
     {
+        FakeRagSearchClientState.Reset();
         await _respawner.ResetAsync(_msSqlContainer.GetConnectionString());
     }
 
