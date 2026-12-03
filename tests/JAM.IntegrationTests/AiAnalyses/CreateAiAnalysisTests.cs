@@ -207,19 +207,76 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         }
 
         Assert.NotNull(capturedPrompt);
-        Assert.Contains("## Known User Patterns", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("## Retrieved User Patterns", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("Pressure avoidance loop", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("Meeting overcommit loop", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("Late-night context switching", capturedPrompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Morning planning drift", capturedPrompt, StringComparison.Ordinal);
         Assert.DoesNotContain("Archived pattern", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("Insights must be distinct and mostly about the current journal item.", capturedPrompt, StringComparison.Ordinal);
-        Assert.Contains("Use recent journal items and known user patterns only as secondary context.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("Use retrieved journal context and known user patterns only as secondary context.", capturedPrompt, StringComparison.Ordinal);
+        Assert.Contains("## Internal Analysis Guidance", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("Return 1 to 4 insights.", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("Return 1 to 4 recommendations.", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("If any returned insights are too similar, rewrite them until they are materially distinct.", capturedPrompt, StringComparison.Ordinal);
         Assert.Contains("If any returned recommendations are too similar, rewrite them until they are materially distinct.", capturedPrompt, StringComparison.Ordinal);
-        Assert.Equal(3, capturedPrompt!.Split("- Title:").Length - 1);
+    }
+
+    [Fact]
+    public async Task Create_Should_UseCurrentJournalBiasedRagContext_InAnalysisPrompt()
+    {
+        var currentJournal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Work Journal");
+        var otherJournal = await TestDataSeeder.AddJournalAsync(DbContext, name: "Health Journal");
+
+        for (var i = 0; i < 10; i++)
+        {
+            await TestDataSeeder.AddJournalItemAsync(
+                DbContext,
+                currentJournal.Id,
+                contentPlain: $"deadline backlog focus loop same journal evidence {i}");
+        }
+
+        for (var i = 0; i < 5; i++)
+        {
+            await TestDataSeeder.AddJournalItemAsync(
+                DbContext,
+                otherJournal.Id,
+                contentPlain: $"deadline backlog focus loop other journal evidence {i}");
+        }
+
+        var currentEntry = await TestDataSeeder.AddJournalItemAsync(
+            DbContext,
+            currentJournal.Id,
+            contentPlain: "deadline backlog focus loop current entry asks for analysis");
+        var aiPersona = await TestDataSeeder.AddAiPersonaAsync(DbContext, type: AiPersonaType.Custom);
+
+        string? capturedPrompt = null;
+        FakeChatClient.OnAnalysisPromptBuilt = prompt => capturedPrompt = prompt;
+
+        try
+        {
+            var response = await Client.PostAsJsonAsync(
+                "/api/ai-analyses",
+                new CreateAiAnalysisCommand(currentEntry.Id, aiPersona.Id));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            FakeChatClient.OnAnalysisPromptBuilt = null;
+        }
+
+        Assert.NotNull(capturedPrompt);
+        Assert.Contains("Retrieval Mode: azure-ai-search-rag", capturedPrompt, StringComparison.Ordinal);
+
+        var currentJournalSection = SliceBetween(capturedPrompt!, "Current Journal Matches:", "Other Journal Matches:");
+        var otherJournalSection = SliceBetween(capturedPrompt!, "Other Journal Matches:", "## Internal Analysis Guidance");
+
+        Assert.Equal(8, CountOccurrences(currentJournalSection, "- Journal Item Id:"));
+        Assert.Equal(2, CountOccurrences(otherJournalSection, "- Journal Item Id:"));
+        Assert.DoesNotContain($"- Journal Item Id: {currentEntry.Id}", currentJournalSection, StringComparison.Ordinal);
+        Assert.Contains($"Journal Id: {currentJournal.Id}", currentJournalSection, StringComparison.Ordinal);
+        Assert.Contains($"Journal Id: {otherJournal.Id}", otherJournalSection, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1523,6 +1580,32 @@ public class CreateAiAnalysisTests(CustomWebApplicationFactory factory) : BaseIn
         }
 
         return value.ToString();
+    }
+
+    private static int CountOccurrences(string value, string token)
+    {
+        var count = 0;
+        var index = 0;
+
+        while ((index = value.IndexOf(token, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += token.Length;
+        }
+
+        return count;
+    }
+
+    private static string SliceBetween(string value, string start, string end)
+    {
+        var startIndex = value.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(startIndex >= 0, $"Could not find section start '{start}'.");
+
+        var contentStart = startIndex + start.Length;
+        var endIndex = value.IndexOf(end, contentStart, StringComparison.Ordinal);
+        Assert.True(endIndex >= 0, $"Could not find section end '{end}'.");
+
+        return value[contentStart..endIndex];
     }
 
     private static JsonElement ParseResult(string json)

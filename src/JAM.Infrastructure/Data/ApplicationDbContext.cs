@@ -6,6 +6,7 @@ using JAM.Domain.AiPersonas;
 using JAM.Domain.Feedback;
 using JAM.Domain.JournalItems;
 using JAM.Domain.Journals;
+using JAM.Domain.Rag;
 using JAM.Domain.Stripe;
 using JAM.Domain.Tags;
 using JAM.Domain.UserPatterns;
@@ -27,6 +28,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<UserFeedback> UserFeedbacks => Set<UserFeedback>();
     public DbSet<Journal> Journals => Set<Journal>();
     public DbSet<JournalItem> JournalItems => Set<JournalItem>();
+    public DbSet<RagDocumentIndexState> RagDocumentIndexStates => Set<RagDocumentIndexState>();
     public DbSet<StripeMapping> StripeMappings => Set<StripeMapping>();
     public DbSet<StripeFeature> Features => Set<StripeFeature>();
     public DbSet<Tag> Tags => Set<Tag>();
